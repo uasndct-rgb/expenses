@@ -168,7 +168,9 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .ring{display:block;width:min(100%,270px);margin:4px auto 18px}
 .ring text{fill:var(--ink);text-anchor:middle}
 .hist{display:flex;gap:6px;margin-bottom:16px}
-.hist button{flex:1;min-width:0}
+.hist{overflow-x:auto}
+.hist button{flex:1 0 36px;min-width:0}
+.hist small{white-space:nowrap}
 .hist span{display:flex;align-items:flex-end;height:74px;background:var(--fill)}
 .hist i{display:block;width:100%;background:#5582ee}
 .hist small{display:block;font-size:12px;color:var(--muted);letter-spacing:0}
@@ -347,10 +349,12 @@ const VIEWS={
     node('text',{x:120,y:92,'font-size':14}).textContent=repCat||'Всі витрати';
     node('text',{x:120,y:128,'font-size':shownSum>=100000?24:31,'font-weight':700}).textContent=total(shownSum);
     node('text',{x:120,y:153,'font-size':13,opacity:.6}).textContent=monthName(month);
-    const now=todayStr().slice(0,7),end=month<addMonths(now,-8)||month>now?month:now;
-    const ms=[-8,-7,-6,-5,-4,-3,-2,-1,0].map(n=>addMonths(end,n)),vals=ms.map(m=>mine(m).reduce((s,i)=>s+val(i),0)),max=Math.max(...vals,1);
+    const now=todayStr().slice(0,7),first=[month,addMonths(now,-8),...items.map(i=>String(i.date).slice(0,7))].sort()[0],end=month>now?month:now,ms=[];
+    for(let m=first;m<=end&&ms.length<240;m=addMonths(m,1))ms.push(m);
+    const vals=ms.map(m=>mine(m).reduce((s,i)=>s+val(i),0)),max=Math.max(...vals,1);
     const hist=el('div',null,'hist');
-    ms.forEach((m,n)=>{const b=btn(null,()=>{month=m;render()},m===month?'on':''),track=el('span'),fill=el('i');fill.style.height=vals[n]/max*100+'%';track.append(fill);add(b,track,el('small',monthName(m,true).replace('.','')));b.setAttribute('aria-label',monthName(m)+' '+total(vals[n]));hist.append(b)});
+    ms.forEach((m,n)=>{const b=btn(null,()=>{month=m;render()},m===month?'on':''),track=el('span'),fill=el('i');fill.style.height=vals[n]/max*100+'%';track.append(fill);add(b,track,el('small',monthName(m,true).replace('.','')+(m.endsWith('-01')?' '+m.slice(2,4):'')));b.setAttribute('aria-label',monthName(m)+' '+total(vals[n]));hist.append(b)});
+    requestAnimationFrame(()=>{const o=hist.querySelector('.on');if(o)hist.scrollLeft=o.offsetLeft-hist.offsetLeft-hist.clientWidth+o.offsetWidth});
     const list=el('section',null,'card catlist');
     const row=(name,color,pct,v,key)=>{const b=btn(null,()=>{repCat=key;render();$('repTx')?.scrollIntoView({behavior:'smooth'})},'crow'+(key&&key===repCat?' on':'')),label=el('span',name+(pct?': ':''));if(pct)label.append(el('em',pct));if(color){const sq=el('i');sq.style.background=color;b.append(sq)}add(b,label,el('b',total(v)+' ›'));list.append(b)};
     row('Всі витрати','','',allSum,'');
@@ -392,7 +396,7 @@ const VIEWS={
     file.onchange=()=>importFile(file.files[0]);
     a.className='card catlist';
     const item=(ico,label,fn,cls)=>{const r=btn(null,fn,'crow'+(cls?' '+cls:''));add(r,el('span',ico,'ico'),el('span',label),el('b','›','muted'));return r};
-    add(a,item('📥','Імпортувати з файлу',()=>file.click()),item('☁️','Копія на Google Диск',()=>backup(true)),item('🚪','Вийти з акаунта',()=>signOutNow(),'danger'),file);
+    add(a,item('📥','Імпортувати з файлу',()=>file.click()),item('☁️','Копія на Google Диск',()=>backup(true)),item('🚪','Вийти з акаунта',()=>signOutNow(),'danger'),file,el('div','Записів у базі: '+items.length,'muted'));
     return[b,l,a];
   }
 };
@@ -450,11 +454,13 @@ function fromSaldo(text){
 // Rates for one day, all currencies, for bulk import.
 async function dayRates(date){
   const path='/v1/currencies/eur.min.json';
-  for(const url of['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@'+date+path,'https://'+date+'.currency-api.pages.dev'+path]){
-    try{const res=await fetch(url,{signal:AbortSignal.timeout(15000)});if(res.ok){const q=(await res.json()).eur;if(q.usd>0)return q}}catch(e){}
+  for(let back=0;back<6;back++){
+    const day=new Date(Date.parse(date)-back*864e5).toISOString().slice(0,10);
+    for(const url of['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@'+day+path,'https://'+day+'.currency-api.pages.dev'+path]){
+      try{const res=await fetch(url,{signal:AbortSignal.timeout(15000)});if(res.ok){const q=(await res.json()).eur;if(q.usd>0)return q}}catch(e){}
+    }
   }
-  const q=await fetchRate('USD',date);
-  return q&&date>=todayStr()?{usd:q.usd}:null;
+  return null;
 }
 let importing=false;
 async function importFile(f){
