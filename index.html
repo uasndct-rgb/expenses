@@ -192,6 +192,10 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .meter em{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.45}
 .login{text-align:center;padding:40px 20px}
 .login p{margin:0 0 20px}
+.crow .ico{flex:none;font-size:19px}
+.crow{font-size:17px}
+.catlist .crow{min-height:60px}
+.crow.danger{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -384,9 +388,11 @@ const VIEWS={
     cats().forEach(k=>l.append(field(icon(k)+' '+k,shown(cfg.limits[k]),v=>{if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]})));
     const f=el('div',null,'field'),i=el('input');i.id='newCat';i.placeholder='Нова категорія';i.maxLength=30;i.style.flex=1;
     add(f,i,btn('Додати',()=>{const v=i.value.trim();if(!v||!ready()||cats().includes(v))return;cfg.cats.push(v);saveCfg();render()},'primary'));l.append(f);
-    const a=card('Дані'),file=el('input');file.type='file';file.accept='.csv,.json,text/csv,application/json';file.hidden=true;
+    const a=card(),file=el('input');file.type='file';file.accept='.csv,.json,text/csv,application/json';file.hidden=true;
     file.onchange=()=>importFile(file.files[0]);
-    add(a,btn('Зберегти копію на Google Диск',()=>backup(true),'muted'),el('div'),btn('Імпортувати витрати з файлу',()=>file.click(),'muted'),file,el('div'),btn('Вийти з акаунта',()=>signOutNow(),'muted'));
+    a.className='card catlist';
+    const item=(ico,label,fn,cls)=>{const r=btn(null,fn,'crow'+(cls?' '+cls:''));add(r,el('span',ico,'ico'),el('span',label),el('b','›','muted'));return r};
+    add(a,item('📥','Імпортувати з файлу',()=>file.click()),item('☁️','Копія на Google Диск',()=>backup(true)),item('🚪','Вийти з акаунта',()=>signOutNow(),'danger'),file);
     return[b,l,a];
   }
 };
