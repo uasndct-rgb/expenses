@@ -384,7 +384,7 @@ const VIEWS={
     cats().forEach(k=>l.append(field(icon(k)+' '+k,shown(cfg.limits[k]),v=>{if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]})));
     const f=el('div',null,'field'),i=el('input');i.id='newCat';i.placeholder='Нова категорія';i.maxLength=30;i.style.flex=1;
     add(f,i,btn('Додати',()=>{const v=i.value.trim();if(!v||!ready()||cats().includes(v))return;cfg.cats.push(v);saveCfg();render()},'primary'));l.append(f);
-    const a=card('Дані'),file=el('input');file.type='file';file.accept='.json,application/json';file.hidden=true;
+    const a=card('Дані'),file=el('input');file.type='file';file.accept='.csv,.json,text/csv,application/json';file.hidden=true;
     file.onchange=()=>importFile(file.files[0]);
     add(a,btn('Зберегти копію на Google Диск',()=>backup(true),'muted'),el('div'),btn('Імпортувати витрати з файлу',()=>file.click(),'muted'),file,el('div'),btn('Вийти з акаунта',()=>signOutNow(),'muted'));
     return[b,l,a];
@@ -406,6 +406,41 @@ function render(){
   for(const i in keep)if($(i))$(i).value=keep[i];
   $('nav').replaceChildren(...TABS.map(([id,ic,name])=>{const b=btn(name,()=>go(id),id===tab||(tab==='bud'&&id==='dash')?'on':'');b.insertAdjacentHTML('afterbegin',ic);return b}));
 }
+// Saldo CSV export: double entry, one expense = one account line plus one or more category lines.
+function parseCsv(text){
+  const rows=[];let row=[],v='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){if(c!=='"')v+=c;else if(text[i+1]==='"'){v+='"';i++}else quoted=false}
+    else if(c==='"')quoted=true;
+    else if(c===','){row.push(v);v=''}
+    else if(c==='\n'){row.push(v);rows.push(row);row=[];v=''}
+    else if(c!=='\r')v+=c;
+  }
+  if(v||row.length){row.push(v);rows.push(row)}
+  const head=rows.shift()||[];
+  return rows.filter(r=>r.length===head.length).map(r=>Object.fromEntries(head.map((h,i)=>[h.trim(),r[i]])));
+}
+const SALDO_WALLETS={'€':['saldo-eur','€'],cash:['cash','Cash'],mono:['mono','Mono'],maib:['maib','Maib'],whitebit:['whitebit','whitebit']};
+function fromSaldo(text){
+  const lines=parseCsv(text.replace(/^\uFEFF/,''));
+  if(!lines.length||!('Transaction ID' in lines[0]))throw new Error('це не експорт Saldo');
+  const tx=new Map(),wallets=new Map(),expenses=[],cents=l=>Math.round(parseFloat(l.Amount)*100);
+  for(const l of lines){if(!tx.has(l['Transaction ID']))tx.set(l['Transaction ID'],[]);tx.get(l['Transaction ID']).push(l)}
+  for(const[id,all]of tx){
+    const legs=all.filter(l=>l['Account Type']==='EXPENSES'&&l['Journal Type']==='DEBIT'&&cents(l)>0).sort((a,b)=>cents(b)-cents(a));
+    const from=all.find(l=>l['Account Type']!=='EXPENSES'&&l['Journal Type']==='CREDIT');
+    if(!legs.length||!from)continue;
+    const name=l=>{const n=l.Account.trim();return n==='Other expense'?'Other':n};
+    const acc=from.Account.trim(),key=acc.toLowerCase(),w=SALDO_WALLETS[key]||['saldo-'+key.replace(/\//g,'-'),acc];
+    wallets.set(w[0],w[1]);
+    const first=all[0],time=Date.parse(first['Transaction Date']+'Z');
+    // The id follows the transaction time, and repeating an import overwrites instead of doubling.
+    expenses.push({id:time.toString(36)+'s'+id,type:'exp',amount:legs.reduce((s,l)=>s+cents(l),0)/100,cur:first.Currency,date:first['Transaction Date'].slice(0,10),
+      wallet:w[0],cat:name(legs[0]),note:(first.Notes.trim()||first.Description.trim()).slice(0,80),memo:'',parts:legs.slice(1).map(l=>({cat:name(l),amount:cents(l)/100}))});
+  }
+  return{addWallets:[...wallets].map(([id,name])=>({id,name})),expenses};
+}
 // Rates for one day, all currencies, for bulk import.
 async function dayRates(date){
   const path='/v1/currencies/eur.min.json';
@@ -420,7 +455,7 @@ async function importFile(f){
   if(!f||!ready()||importing)return;
   importing=true;
   try{
-    const d=JSON.parse(await f.text());
+    const text=await f.text(),d=/^\uFEFF?\s*\{/.test(text)?JSON.parse(text):fromSaldo(text);
     // Entries without a rate get the rate of their own date.
     const days=[...new Set(d.expenses.filter(e=>!e.r).map(e=>e.date))],rates={};let done=0;
     const worker=async()=>{for(let day;(day=days.pop());){rates[day]=await dayRates(day);status('Завантажую курси: '+(++done)+' / '+(done+days.length))}};
