@@ -692,8 +692,8 @@ function dueCard(){
   return c;
 }
 // ----- receipt scan (Firebase AI Logic) -----
-// The second model is faster: it is tried when the first one fails or is too slow.
-const MODELS=['gemini-3.8-flash','gemini-3.5-flash-lite'];
+// The fast model goes first; the stronger one is tried if it fails.
+const MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash'];
 let ai=null,appCheck=null;
 // Every step has a time limit, so the button never waits forever.
 const within=(p,sec,what)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(what+': немає відповіді за '+sec+' с')),sec*1000))]);
@@ -708,49 +708,66 @@ async function loadAi(){
 }
 // A smaller copy of the photo: faster to send and it carries no location data.
 async function shrink(file){
-  const img=await createImageBitmap(file),k=Math.min(1,1400/Math.max(img.width,img.height)),c=el('canvas');
+  const img=await createImageBitmap(file),k=Math.min(1,1280/Math.max(img.width,img.height)),c=el('canvas');
   c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   return c.toDataURL('image/jpeg',.85).split(',')[1];
 }
-async function readReceipt(file,step){
+// Two requests at once: the totals are short and arrive first, the translated lines follow.
+async function readReceipt(file,step,onHead){
   step('Підключаю ШІ');
   const{G,C,service}=await within(loadAi(),20,'Завантаження модулів');
   step('Перевірка App Check');
   await within(C.getToken(appCheck),25,'App Check');
-  const S=G.Schema,names=cats();
-  const schema=S.object({properties:{total:S.number(),currency:S.string(),date:S.string(),store:S.string(),category:S.enumString({enum:names}),
-    items:S.array({items:S.object({properties:{original:S.string(),translation:S.string(),price:S.number(),category:S.enumString({enum:names})}})})}});
+  const S=G.Schema,names=cats(),category=S.enumString({enum:names});
   const lang={uk:'Ukrainian',en:'English'}[cfg.lang]||'Ukrainian';
   const data=await shrink(file);
-  let problem;
-  for(const[n,name]of MODELS.entries()){
-    step(n?'Пробую швидшу модель':'Читаю чек');
-    try{
-      const model=G.getGenerativeModel(service,{model:name,generationConfig:{responseMimeType:'application/json',responseSchema:schema,...(G.ThinkingLevel&&!n?{thinkingConfig:{thinkingLevel:G.ThinkingLevel.LOW}}:{})}});
-    const res=await within(model.generateContent(['This is a photo of a shop receipt. Read it. total is the amount actually paid, currency is its ISO 4217 code, date is YYYY-MM-DD (convert Buddhist era years), store is the shop name. '+
-    'List every purchased line with its original text, a short '+lang+' translation, the line price after discounts and the best category. category is the best category for the whole receipt. Use empty strings or 0 for what you cannot read. Do not invent lines.',
-    {inlineData:{mimeType:'image/jpeg',data}}]),n?60:40,'Відповідь ШІ');
-      return JSON.parse(res.response.text());
-    }catch(e){problem=e}
-  }
-  throw problem;
+  const ask=async(properties,prompt)=>{
+    let problem;
+    for(const[n,name]of MODELS.entries()){
+      try{
+        const model=G.getGenerativeModel(service,{model:name,generationConfig:{responseMimeType:'application/json',responseSchema:S.object({properties}),...(G.ThinkingLevel?{thinkingConfig:{thinkingLevel:G.ThinkingLevel.LOW}}:{})}});
+        const res=await within(model.generateContent([prompt,{inlineData:{mimeType:'image/jpeg',data}}]),n?60:30,'Відповідь ШІ');
+        return JSON.parse(res.response.text());
+      }catch(e){problem=e}
+    }
+    throw problem;
+  };
+  step('Читаю суму');
+  const lines=ask({items:S.array({items:S.object({properties:{original:S.string(),translation:S.string(),price:S.number(),category}})})},
+    'This is a photo of a shop receipt. List every purchased line with its original text, a short '+lang+' translation, the line price after discounts and the best category. Do not invent lines.').catch(e=>({error:e}));
+  const head=await ask({total:S.number(),currency:S.string(),date:S.string(),store:S.string(),category},
+    'This is a photo of a shop receipt. total is the amount actually paid, currency is its ISO 4217 code, date is YYYY-MM-DD (convert Buddhist era years), store is the shop name, category is the best category for the whole receipt. Use empty strings or 0 for what you cannot read.');
+  const amount=onHead(head);
+  step('Перекладаю позиції');
+  const rest=await lines;
+  if(rest.error)throw new Error('суму заповнено, позиції не прочитано');
+  return{amount,items:rest.items};
 }
+const receiptNum=v=>Number.isFinite(v)&&v>0?Math.round(v*100)/100:0;
+const receiptCat=c=>cats().includes(c)?c:'Other';
 function fillReceipt(x){
-  const names=cats(),cat=c=>names.includes(c)?c:'Other',num=v=>Number.isFinite(v)&&v>0?Math.round(v*100)/100:0;
-  const amount=num(x.total),cur=String(x.currency||'').toUpperCase(),lines=Array.isArray(x.items)?x.items:[];
+  const amount=receiptNum(x.total),cur=String(x.currency||'').toUpperCase();
   if(!amount)throw new Error('на фото не знайдено суму');
   draft.expr=String(amount).replace('.',',');
   if(/^[A-Z]{3}$/.test(cur)){draft.cur=cur;if(![...$('curSel').options].some(o=>o.value===cur))$('curSel').add(new Option(cur,cur),0);$('curSel').value=cur}
   if(/^\d{4}-\d\d-\d\d$/.test(x.date)&&x.date<=todayStr()&&x.date>='2020')$('date').value=x.date;
   if(x.store)$('desc').value=String(x.store).slice(0,80);
-  const main=cat(x.category);$('cat').value=main;$('catIco').textContent=icon(main);draft.catTouched=true;
-  $('memo').value=lines.map(l=>(l.translation||l.original||'')+(l.original&&l.original!==l.translation?' ('+l.original+')':'')+(num(l.price)?' — '+String(num(l.price)).replace('.',','):'')).join('\n').slice(0,3000);
-  $('memo').rows=Math.min(10,lines.length+1);
+  const main=receiptCat(x.category);$('cat').value=main;$('catIco').textContent=icon(main);draft.catTouched=true;
+  showRate();
+  return amount;
+}
+// Lines arrive later: what was typed in the meantime is kept.
+function fillItems({amount,items}){
+  const lines=Array.isArray(items)?items:[],num=receiptNum;
+  if(!$('memo').value){
+    $('memo').value=lines.map(l=>(l.translation||l.original||'')+(l.original&&l.original!==l.translation?' ('+l.original+')':'')+(num(l.price)?' — '+String(num(l.price)).replace('.',','):'')).join('\n').slice(0,3000);
+    $('memo').rows=Math.min(10,lines.length+1);
+  }
   // Split by category only when the lines add up to the total.
-  const by={};let all=0;for(const l of lines){const v=num(l.price);all+=v;by[cat(l.category)]=(by[cat(l.category)]||0)+v}
-  draft.parts=Math.abs(all-amount)<=amount*.01?Object.entries(by).filter(([c])=>c!==main).map(([c,v])=>({cat:c,amount:Math.round(v*100)/100})):[];
-  if(draft.parts.reduce((s,p)=>s+p.amount,0)>=amount)draft.parts=[];
-  renderParts();showRate();
+  const main=$('cat').value,by={};let all=0;for(const l of lines){const v=num(l.price),c=receiptCat(l.category);all+=v;by[c]=(by[c]||0)+v}
+  if(draft.parts.length||calc(draft.expr)!==amount||Math.abs(all-amount)>amount*.01)return;
+  const parts=Object.entries(by).filter(([c])=>c!==main).map(([c,v])=>({cat:c,amount:Math.round(v*100)/100}));
+  if(parts.reduce((s,p)=>s+p.amount,0)<amount){draft.parts=parts;renderParts()}
 }
 $('scan').onclick=()=>{
   if(!window.APP_CHECK_KEY){$('rateRow').hidden=false;$('rateLabel').textContent='Сканування ще не налаштоване';return}
@@ -761,7 +778,7 @@ $('shot').onchange=async()=>{
   const b=$('scan');b.disabled=true;
   let name='Читаю чек',sec=0;const show=()=>b.textContent=name+'… '+sec+' с';show();
   const tick=setInterval(()=>{sec++;show()},1000);
-  try{const x=await readReceipt(file,t=>{name=t;show()});if(d===draft)fillReceipt(x)}
+  try{const x=await readReceipt(file,t=>{name=t;show()},head=>{if(d!==draft)throw new Error('закрито');return fillReceipt(head)});if(d===draft)fillItems(x)}
   catch(e){if(d===draft){$('rateRow').hidden=false;$('rateLabel').textContent='Чек не прочитано: '+String(e.message||e.code).slice(0,160)}}
   clearInterval(tick);b.disabled=false;b.textContent='📷 Сканувати чек';
 };
