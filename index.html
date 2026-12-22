@@ -220,7 +220,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 <script src="config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const ICONS={Home:'🏠',Groceries:'🛒',Coffee:'☕','Eating out':'🍴',bar:'🍸',Sigarettes:'🚬',Transport:'🚕',Relocate:'📦',Malish:'🧸',Electronics:'🖱️',Digital:'💻',Housekeeping:'🧹',Health:'💊',Entertainment:'🎬',Shopping:'🛍️',Other:'❓'};
+const ICONS={Home:'🏠',Groceries:'🛒',Coffee:'☕','Eating out':'🍴',bar:'🍸',Sigarettes:'🚬',Transport:'🚕',Relocate:'📦',Malish:'🧸',Electronics:'🖱️',Digital:'💻',Housekeeping:'🧹',Health:'💊',Entertainment:'🎬',Shopping:'🛍️',Other:'❓',Travel:'✈️',Fish:'🐟',Impulse:'⚡','Family care':'👪',Fees:'🏦',Mobile:'📱',Clothing:'👕',Charity:'❤️',Gifts:'🎁',Bills:'🧾'};
 const OLD_CAT={'Еда':'Groceries','Транспорт':'Transport','Жильё':'Home','Здоровье':'Health','Развлечения':'Entertainment','Покупки':'Shopping','Прочее':'Other'};
 const OLD_WALLET={'Наличные':'Cash','Карта':'Card','Банк':'Bank'};
 const COLORS=['#3f59b0','#559cb3','#5cb07d','#8db34c','#bac873','#e0c662','#f0bd55','#e09479','#ea7065','#e84c60','#a48d86','#7d68b8','#c06aa8','#8f9aa6'];
@@ -406,16 +406,43 @@ function render(){
   for(const i in keep)if($(i))$(i).value=keep[i];
   $('nav').replaceChildren(...TABS.map(([id,ic,name])=>{const b=btn(name,()=>go(id),id===tab||(tab==='bud'&&id==='dash')?'on':'');b.insertAdjacentHTML('afterbegin',ic);return b}));
 }
+// Rates for one day, all currencies, for bulk import.
+async function dayRates(date){
+  const path='/v1/currencies/eur.min.json';
+  for(const url of['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@'+date+path,'https://'+date+'.currency-api.pages.dev'+path]){
+    try{const res=await fetch(url,{signal:AbortSignal.timeout(15000)});if(res.ok){const q=(await res.json()).eur;if(q.usd>0)return q}}catch(e){}
+  }
+  const q=await fetchRate('USD',date);
+  return q&&date>=todayStr()?{usd:q.usd}:null;
+}
+let importing=false;
 async function importFile(f){
-  if(!f||!ready())return;
+  if(!f||!ready()||importing)return;
+  importing=true;
   try{
     const d=JSON.parse(await f.text());
-    for(const{id,...item}of d.expenses)await db.doc('data/users/'+uid+'/'+id).set(item);
+    // Entries without a rate get the rate of their own date.
+    const days=[...new Set(d.expenses.filter(e=>!e.r).map(e=>e.date))],rates={};let done=0;
+    const worker=async()=>{for(let day;(day=days.pop());){rates[day]=await dayRates(day);status('Завантажую курси: '+(++done)+' / '+(done+days.length))}};
+    await Promise.all(Array.from({length:6},worker));
+    const list=[];let missed=0;
+    for(const e of d.expenses){
+      if(e.r){list.push(e);continue}
+      const q=rates[e.date],r=e.cur==='EUR'?1:e.cur==='BGN'?1.95583:q?.[e.cur.toLowerCase()];
+      if(q&&r>0)list.push({...e,r,usd:q.usd});else missed++;
+    }
+    if(d.addWallets)cfg.wallets=[...cfg.wallets,...d.addWallets.filter(w=>!cfg.wallets.some(x=>x.id===w.id))];
     if(d.config)cfg={...cfg,...d.config};
     else if(d.budget)cfg.budget=d.budget;
     await saveCfg();
-    status('Імпортовано: '+d.expenses.length);
-  }catch(e){status('Не вдалося імпортувати файл')}
+    for(let i=0;i<list.length;i+=400){
+      status('Зберігаю: '+i+' / '+list.length);
+      await db.batch(list.slice(i,i+400).map(({id,...item})=>['data/users/'+uid+'/'+id,item]));
+    }
+    status('Імпортовано: '+list.length+(missed?'. Без курсу: '+missed+', імпортуйте файл ще раз':''));
+    backup(false);
+  }catch(e){status('Не вдалося імпортувати файл: '+(e.code||e.message))}
+  importing=false;
 }
 function go(id){tab=id;render();scrollTo(0,0)}
 $('base').onchange=e=>{cfg.base=e.target.value;saveCfg();render()};
@@ -540,9 +567,10 @@ async function connect(){
   try{
     const base='https://www.gstatic.com/firebasejs/13.4.0/';
     const[App,A,F]=await Promise.all(['app','auth','firestore'].map(n=>import(base+'firebase-'+n+'.js')));
-    const app=App.initializeApp(config),auth=A.getAuth(app),store=F.getFirestore(app);
+    const app=App.initializeApp(config),auth=A.getAuth(app),store=F.initializeFirestore(app,{localCache:F.persistentLocalCache()});
     const wrap=d=>({id:d.id,exists:d.exists(),data:()=>d.data(),metadata:d.metadata});
     db={
+      batch:list=>{const b=F.writeBatch(store);for(const[p,v]of list)b.set(F.doc(store,p),v);return b.commit()},
       doc:p=>({set:v=>F.setDoc(F.doc(store,p),v),delete:()=>F.deleteDoc(F.doc(store,p)),
         onSnapshot:(ok,no)=>F.onSnapshot(F.doc(store,p),{includeMetadataChanges:true},d=>ok(wrap(d)),no)}),
       collection:p=>({onSnapshot:(ok,no)=>F.onSnapshot(F.collection(store,p),{includeMetadataChanges:true},q=>ok({docs:q.docs.map(wrap),metadata:q.metadata}),no)})
