@@ -262,7 +262,7 @@ const ICONS={Home:'🏠',Groceries:'🛒',Coffee:'☕','Eating out':'🍴',bar:'
 const OLD_CAT={'Еда':'Groceries','Транспорт':'Transport','Жильё':'Home','Здоровье':'Health','Развлечения':'Entertainment','Покупки':'Shopping','Прочее':'Other'};
 const OLD_WALLET={'Наличные':'Cash','Карта':'Card','Банк':'Bank'};
 const COLORS=['#3f59b0','#559cb3','#5cb07d','#8db34c','#bac873','#e0c662','#f0bd55','#e09479','#ea7065','#e84c60','#a48d86','#7d68b8','#c06aa8','#8f9aa6'];
-const DEFAULT={base:'EUR',rules:'',recurring:[],lang:'uk',theme:'',defWallet:'',defCur:'',recent:5,cents:false,hide:false,budget:0,limits:{},cats:[],rates:{USD:1.07,UAH:48.6},wallets:[{id:'cash',name:'Cash'},{id:'card',name:'Card'},{id:'bank',name:'Bank'}]};
+const DEFAULT={base:'EUR',claudeModel:'claude-sonnet-5-6',rules:'',recurring:[],lang:'uk',theme:'',defWallet:'',defCur:'',recent:5,cents:false,hide:false,budget:0,limits:{},cats:[],rates:{USD:1.07,UAH:48.6},wallets:[{id:'cash',name:'Cash'},{id:'card',name:'Card'},{id:'bank',name:'Bank'}]};
 const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 const TABS=[['dash',svg('<rect x="3" y="3" width="7.5" height="10" rx="2"/><rect x="13.5" y="3" width="7.5" height="6" rx="2"/><rect x="13.5" y="12" width="7.5" height="9" rx="2"/><rect x="3" y="16" width="7.5" height="5" rx="2"/>'),'Дашборд'],['acc',svg('<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6 15h4"/>'),'Рахунки'],['rep',svg('<path d="M11 4a8.5 8.5 0 1 0 9 9h-9z"/><path d="M14.5 2.8v7h7a7.5 7.5 0 0 0-7-7z"/>'),'Звіти'],['set',svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),'Параметри']];
 const OLD_CACHE='fin-tracker-cache-v1';
@@ -542,10 +542,20 @@ const VIEWS={
     const rl=el('textarea');rl.id='rules';rl.rows=3;rl.maxLength=600;rl.value=cfg.rules;rl.disabled=!ready();rl.className='box';rl.style.cssText='width:100%;border-radius:14px';
     rl.placeholder='Наприклад: корм для тварин — Other';rl.onchange=()=>{cfg.rules=rl.value.trim();saveCfg()};
     add_.append(el('div','Власні правила категорій для чеків','muted'),rl);
+    const ck=card('Claude для чеків');
+    if(claudeKey){
+      ck.append(el('div','Ключ збережено, чеки читає Claude.','muted'),
+        pick('Модель перекладу',[['claude-sonnet-5-6','Sonnet: точніше'],['claude-haiku-5-5','Haiku: дешевше']],cfg.claudeModel,v=>cfg.claudeModel=v),
+        btn('Видалити ключ',()=>db.doc(keyPath()).delete().catch(()=>status('Не вдалося видалити ключ')),'muted'));
+    }else{
+      const f=el('div',null,'field'),k=el('input');k.id='claudeKey';k.type='password';k.placeholder='sk-ant-…';k.autocomplete='off';k.style.flex=1;
+      add(f,k,btn('Зберегти',()=>{const v=k.value.trim();if(!ready())return;if(!v.startsWith('sk-ant-'))return status('Це не схоже на ключ Claude API');db.doc(keyPath()).set({claude:v}).catch(()=>status('Не вдалося зберегти ключ'))},'primary'));
+      ck.append(el('div','Вставте власний ключ API. Без нього чеки читає Gemini.','muted'),f);
+    }
     const file=el('input');file.type='file';file.accept='.csv,.json,text/csv,application/json';file.hidden=true;
     file.onchange=()=>importFile(file.files[0]);
     const data=group(item('📥','Імпортувати з файлу',()=>file.click()),item('📤','Експорт у CSV',exportCsv),item('☁️','Копія на Google Диск',()=>backup(true)),file,el('div','Записів у базі: '+items.length,'muted'));
-    return[main,look,add_,data,group(item('🚪','Вийти з акаунта',()=>signOutNow(),'danger'))];
+    return[main,look,add_,ck,data,group(item('🚪','Вийти з акаунта',()=>signOutNow(),'danger'))];
   }
 };
 function applyTheme(){
@@ -572,7 +582,7 @@ function render(){
   applyTheme();
   $('title').textContent={bud:'Бюджет',tx:'Транзакції',cats:'Категорії',reg:'Регулярні'}[tab]||TABS.find(t=>t[0]===tab)[2];
   $('base').value=cfg.base;$('base').disabled=$('fab').disabled=!ready();
-  const keep={};['newWallet','newCat','rules'].forEach(i=>{if($(i))keep[i]=$(i).value});
+  const keep={};['newWallet','newCat','rules','claudeKey'].forEach(i=>{if($(i))keep[i]=$(i).value});
   $('view').replaceChildren(...VIEWS[tab]().filter(Boolean));
   for(const i in keep)if($(i))$(i).value=keep[i];
   $('nav').replaceChildren(...TABS.map(([id,ic,name])=>{const b=btn(name,()=>go(id),id===({bud:'dash',tx:'dash',cats:'set',reg:'set'}[tab]||tab)?'on':'');b.insertAdjacentHTML('afterbegin',ic);return b}));
@@ -697,7 +707,19 @@ function dueCard(){
 // ----- receipt scan (Firebase AI Logic) -----
 // Totals go to the fast model first, translation to the stronger one; the other is the fallback.
 const MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash'];
-let ai=null,appCheck=null;
+let ai=null,appCheck=null,claudeKey='';
+const keyPath=()=>'data/users/'+uid+'/lists/secrets/main';
+async function claudeAsk(model,properties,prompt,data){
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+    headers:{'content-type':'application/json','x-api-key':claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model,max_tokens:12000,output_config:{effort:'low',format:{type:'json_schema',schema:strict(properties)}},
+      messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:prompt}]}]})});
+  const out=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(res.status===401?'ключ Claude не прийнято':'Claude: '+(out.error?.message||res.status));
+  if(out.stop_reason!=='end_turn')throw new Error('Claude не дочитав чек ('+out.stop_reason+')');
+  return JSON.parse(out.content.find(c=>c.type==='text').text);
+}
+const strict=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
 // Every step has a time limit, so the button never waits forever.
 const within=(p,sec,what)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(what+': немає відповіді за '+sec+' с')),sec*1000))]);
 async function loadAi(){
@@ -717,20 +739,26 @@ async function shrink(file,side){
 }
 // Two requests at once: the totals are short and arrive first, the translated lines follow.
 async function readReceipt(file,step,onHead){
-  step('Підключаю ШІ');
-  const{G,C,service}=await within(loadAi(),20,'Завантаження модулів');
-  step('Перевірка App Check');
-  await within(C.getToken(appCheck),25,'App Check');
-  const S=G.Schema,names=cats().filter(c=>!NOT_ON_RECEIPTS.includes(c)),category=S.enumString({enum:names});
+  const claude=!!claudeKey,names=cats().filter(c=>!NOT_ON_RECEIPTS.includes(c));
+  let G,service,str={type:'string'},num={type:'number'},category={type:'string',enum:names},list=p=>({type:'array',items:strict(p)});
+  if(!claude){
+    step('Підключаю ШІ');
+    let C;({G,C,service}=await within(loadAi(),20,'Завантаження модулів'));
+    step('Перевірка App Check');
+    await within(C.getToken(appCheck),25,'App Check');
+    const S=G.Schema;str=S.string();num=S.number();category=S.enumString({enum:names});list=p=>S.array({items:S.object({properties:p})});
+  }
+  const lang={uk:'Ukrainian',en:'English'}[cfg.lang]||'Ukrainian';
   const rules=' Category rules: all food (including fish and seafood to eat, cooking ingredients, coffee beans from a shop) and soft drinks are Groceries, except snacks and sweets (chips, chocolate, candy, ice cream, biscuits and the like), which are Impulse. '+
     'Coffee is only coffee drinks and the pastry taken with them in a cafe or coffee shop. Eating out is restaurants, cafes and food delivery. Beer, wine and spirits are bar. '+
     'Fish is only fishing tackle, bait and other things for going fishing. Sigarettes is cigarettes, vapes and heated tobacco. Health is pharmacy, vitamins and doctors. '+
     'Electronics is devices and accessories, Digital is apps and subscriptions. Mobile is phone service, Bills is utilities and home internet. Transport is taxi and metro, Travel is tickets and hotels. Relocate is moving and visas. '+
     'Women\'s cosmetics are Malish. Men\'s cosmetics, soap, hygiene, cleaning products, kitchenware and household goods are Housekeeping. Shoes and clothes are Clothing. If nothing fits, use Other.'+
     (cfg.rules?' Rules from the user, they come before the ones above: '+cfg.rules:'');
-  const lang={uk:'Ukrainian',en:'English'}[cfg.lang]||'Ukrainian';
   const small=await shrink(file,1280),large=await shrink(file,2200);
   const ask=async(properties,prompt,models,data)=>{
+    // With the user's own key: a quick model for the totals, the chosen one for the lines.
+    if(claude)return within(claudeAsk(properties.items?cfg.claudeModel:'claude-haiku-5-5',properties,prompt,data),90,'Claude');
     let problem;
     for(const[n,name]of models.entries()){
       try{
@@ -741,18 +769,18 @@ async function readReceipt(file,step,onHead){
     }
     throw problem;
   };
-  step('Читаю суму');
-  const lines=ask({items:S.array({items:S.object({properties:{original:S.string(),translation:S.string(),price:S.number(),category}})})},
+  step(claude?'Claude читає суму':'Читаю суму');
+  const lines=ask({items:list({original:str,translation:str,price:num,category})},
     'This is a photo of a shop receipt, often from Thailand. List every purchased line. original is the text exactly as printed. translation says in natural '+lang+' what the product is: '+
     'read the shop abbreviations, brand names, sizes and flavours, and name the kind of product rather than transliterating the sounds (keep brand names in Latin letters). '+
     'Thai receipts: a bracket like (นน. 1.510) is the weight in kg of the line above, not a product; กป = can, ลัง = case, ก. = grams, มล. = ml, P10 = pack of 10; ช้าง is Chang beer, โพรเทค Protex soap, เดทตอล Dettol, ดัชชี่ Dutchie yoghurt. '+
     'If a line cannot be understood, put the original text in translation instead of guessing. price is the line price after discounts. category is the best category. Do not invent lines.'+rules,[...MODELS].reverse(),large).catch(e=>({error:e}));
-  const head=await ask({total:S.number(),currency:S.string(),date:S.string(),store:S.string(),category},
+  const head=await ask({total:num,currency:str,date:str,store:str,category},
     'This is a photo of a shop receipt. total is the amount actually paid, currency is its ISO 4217 code, date is YYYY-MM-DD (convert Buddhist era years), store is the shop name, category is the best category for the whole receipt. Use empty strings or 0 for what you cannot read.'+rules,MODELS,small);
   const amount=onHead(head);
   step('Перекладаю позиції');
   const rest=await lines;
-  if(rest.error)throw new Error('суму заповнено, позиції не прочитано');
+  if(rest.error)throw new Error('суму заповнено, позиції не прочитано: '+rest.error.message);
   return{amount,main:receiptCat(head.category),items:rest.items};
 }
 const NOT_ON_RECEIPTS=['Home','Family care','Shopping'];
@@ -786,7 +814,7 @@ function fillItems({amount,main:first,items}){
   if(parts.reduce((s,p)=>s+p.amount,0)<amount){draft.parts=parts;renderParts()}
 }
 $('scan').onclick=()=>{
-  if(!window.APP_CHECK_KEY){$('rateRow').hidden=false;$('rateLabel').textContent='Сканування ще не налаштоване';return}
+  if(!claudeKey&&!window.APP_CHECK_KEY){$('rateRow').hidden=false;$('rateLabel').textContent='Сканування ще не налаштоване';return}
   $('shot').value='';$('shot').click();
 };
 $('shot').onchange=async()=>{
@@ -986,7 +1014,7 @@ async function connect(){
       }catch(e){status('Копію на Диск не збережено: '+(e.code||e.message))}
     };
     A.onAuthStateChanged(auth,user=>{
-      if(!user){token=null;cfg.theme=''}
+      if(!user){token=null;cfg.theme='';claudeKey=''}
       unsub.forEach(f=>f());unsub=[];gotItems=gotCfg=false;items=[];cfg=structuredClone(DEFAULT);
       if(draft)closeSheet();
       uid=user?.uid;authState=!!user;render();
@@ -1004,6 +1032,7 @@ function watch(){
     items=s.docs.map(d=>({id:d.id,...d.data()}));
     gotItems=true;render();done();
   },fail));
+  unsub.push(db.doc(keyPath()).onSnapshot(s=>{claudeKey=s.exists?String(s.data().claude||''):'';if(gotItems&&gotCfg)render()},()=>{claudeKey=''}));
   unsub.push(db.doc('data/users/'+uid+'/lists/config/main').onSnapshot(s=>{
     if(s.metadata?.fromCache&&!gotCfg)return;
     if(s.exists){const c=s.data();cfg={...structuredClone(DEFAULT),...c,rates:{...DEFAULT.rates,...c.rates}}}
