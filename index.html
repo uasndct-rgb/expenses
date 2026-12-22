@@ -473,11 +473,16 @@ async function importFile(f){
     const days=[...new Set(d.expenses.filter(e=>!e.r).map(e=>e.date))],rates={};let done=0;
     const worker=async()=>{for(let day;(day=days.pop());){rates[day]=await dayRates(day);status('Завантажую курси: '+(++done)+' / '+(done+days.length))}};
     await Promise.all(Array.from({length:6},worker));
-    const list=[];let missed=0;
+    // A failed day is usually a network hiccup: try those again one at a time.
+    for(const day of Object.keys(rates).filter(k=>!rates[k])){status('Повторюю курс за '+day);rates[day]=await dayRates(day)}
+    // Never drop an expense: as a last resort take the closest day that has a rate.
+    const got=Object.keys(rates).filter(k=>rates[k]),gap=(a,b)=>Math.abs(Date.parse(a)-Date.parse(b));
+    const nearest=day=>rates[got.reduce((a,b)=>gap(b,day)<gap(a,day)?b:a,got[0])];
+    const list=[];let missed=0,near=0;
     for(const e of d.expenses){
       if(e.r){list.push(e);continue}
-      const q=rates[e.date],r=e.cur==='EUR'?1:e.cur==='BGN'?1.95583:q?.[e.cur.toLowerCase()];
-      if(q&&r>0)list.push({...e,r,usd:q.usd});else missed++;
+      const q=rates[e.date]||nearest(e.date),r=e.cur==='EUR'?1:e.cur==='BGN'?1.95583:q?.[e.cur.toLowerCase()];
+      if(q&&r>0){list.push({...e,r,usd:q.usd});if(!rates[e.date])near++}else missed++;
     }
     if(d.addWallets)cfg.wallets=[...cfg.wallets,...d.addWallets.filter(w=>!cfg.wallets.some(x=>x.id===w.id))];
     if(d.config)cfg={...cfg,...d.config};
@@ -488,7 +493,7 @@ async function importFile(f){
     const sends=[];
     for(let i=0;i<list.length;i+=400)sends.push(db.batch(list.slice(i,i+400).map(({id,...item})=>['data/users/'+uid+'/'+id,item])));
     await Promise.all(sends);
-    status('Імпортовано: '+list.length+(missed?'. Без курсу: '+missed+', імпортуйте файл ще раз':''));
+    status('Імпортовано: '+list.length+(near?'. З курсом найближчого дня: '+near:'')+(missed?'. Без курсу: '+missed+', імпортуйте файл ще раз':''));
     backup(false);
   }catch(e){status('Не вдалося імпортувати файл: '+(e.code||e.message))}
   lock?.release().catch(()=>{});
