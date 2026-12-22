@@ -780,20 +780,25 @@ function calc(s){
   return Number.isFinite(v)?Math.round(v*100)/100:0;
 }
 // Daily rates from the free fawazahmed0 exchange API, with its fallback host.
+// Some days are missing there: then the closest existing day is used and shown to the user.
 function fetchRate(cur,date){
   const k=cur+'|'+date;
   return fx[k]??=(async()=>{
     const path='/v1/currencies/eur.min.json';
-    const urls=['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@'+date+path,'https://'+date+'.currency-api.pages.dev'+path];
-    // Today's file may not be published yet: take the latest one.
-    if(Date.parse(todayStr())-Date.parse(date)<2*864e5)urls.push('https://latest.currency-api.pages.dev'+path);
-    for(const url of urls){
-      try{
-        const res=await fetch(url,{signal:AbortSignal.timeout(10000)});
-        if(!res.ok)continue;
-        const q=(await res.json()).eur,c=cur==='EUR'?1:q[cur.toLowerCase()],u=q.usd;
-        if(c>0&&u>0)return{cur:c,usd:u};
-      }catch(e){}
+    for(const shift of[0,-1,1,-2,2,-3,3]){
+      const day=new Date(Date.parse(date)+shift*864e5).toISOString().slice(0,10);
+      if(shift&&day>todayStr())continue;
+      const urls=['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@'+day+path,'https://'+day+'.currency-api.pages.dev'+path];
+      // Today's file may not be published yet: take the latest one.
+      if(!shift&&Date.parse(todayStr())-Date.parse(date)<2*864e5)urls.push('https://latest.currency-api.pages.dev'+path);
+      for(const url of urls){
+        try{
+          const res=await fetch(url,{signal:AbortSignal.timeout(10000)});
+          if(!res.ok)continue;
+          const q=(await res.json()).eur,c=cur==='EUR'?1:q[cur.toLowerCase()],u=q.usd;
+          if(c>0&&u>0)return{cur:c,usd:u,day};
+        }catch(e){}
+      }
     }
     delete fx[k];return null;
   })();
@@ -812,7 +817,7 @@ async function showRate(){
   d.manual=false;$('rate').value=rateOf(cur)||'';label('шукаю в мережі…');
   const q=await fetchRate(cur,date);
   if(d!==draft||cur!==curCode()||date!==($('date').value||todayStr())||d.manual)return;
-  if(q){$('rate').value=q.cur;label('з мережі')}else label('не знайдено, перевірте');
+  if(q){$('rate').value=q.cur;label(q.day===date?'з мережі':'з мережі за '+q.day.split('-').reverse().join('.'))}else label('не знайдено, перевірте');
 }
 function renderParts(){
   $('parts').replaceChildren(...draft.parts.map((p,n)=>{
@@ -864,6 +869,8 @@ $('save').onclick=async()=>{
   const q=same?null:(warn(cur==='EUR'?'Зберігаю…':'Беру курс із мережі…'),await fetchRate(cur,date));
   const r=cur==='EUR'?1:d.manual&&typed>0?typed:q?.cur||(same?d.orig.r:0)||typed||rateOf(cur);
   if(!(r>0)){busy=false;$('save').disabled=false;return warn('Введіть курс: скільки '+cur+' за 1 EUR')}
+  // A typed rate far from the network one is usually a slip: ask once more.
+  if(cur!=='EUR'&&d.manual&&q&&(r/q.cur>1.25||r/q.cur<.8)&&d.sure!==r){d.sure=r;busy=false;$('save').disabled=false;return warn('Курс у мережі '+Math.round(q.cur*100)/100+' '+cur+' за 1 EUR. Перевірте або натисніть «Зберегти» ще раз')}
   item.r=r;item.usd=cur==='USD'?r:(same&&d.orig.usd)||q?.usd||cfg.rates.USD;
   const id=d.orig?d.orig.id:newId();
   try{
@@ -871,7 +878,8 @@ $('save').onclick=async()=>{
     const every=Number($('repeat').value);
     if(every){const rule={id:newId(),name:item.note||item.cat,amount,cur,wallet:item.wallet,cat:item.cat,parts,every,day:Number(date.slice(8)),auto:false};
       rule.next=later(date,every,rule.day);cfg.recurring=[...(cfg.recurring||[]),rule]}
-    if(q)cfg.rates.USD=q.usd;if(cur!=='EUR')cfg.rates[cur]=r;saveCfg();
+    // Only network rates are remembered for later.
+    if(q){cfg.rates.USD=q.usd;if(cur!=='EUR')cfg.rates[cur]=q.cur}saveCfg();
     busy=false;if(draft===d)closeSheet();month=date.slice(0,7);render();
     status(cur==='EUR'||same||q||d.manual?'Збережено':'Збережено. Курс із мережі не отримано, взято останній');
     backup(false);
