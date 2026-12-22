@@ -229,7 +229,7 @@ const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 const TABS=[['dash',svg('<rect x="3" y="3" width="7.5" height="10" rx="2"/><rect x="13.5" y="3" width="7.5" height="6" rx="2"/><rect x="13.5" y="12" width="7.5" height="9" rx="2"/><rect x="3" y="16" width="7.5" height="5" rx="2"/>'),'Дашборд'],['acc',svg('<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6 15h4"/>'),'Рахунки'],['rep',svg('<path d="M11 4a8.5 8.5 0 1 0 9 9h-9z"/><path d="M14.5 2.8v7h7a7.5 7.5 0 0 0-7-7z"/>'),'Звіти'],['set',svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),'Параметри']];
 const OLD_CACHE='fin-tracker-cache-v1';
 let cfg=structuredClone(DEFAULT),items=[],db,uid,gotItems=false,gotCfg=false,tab='dash';
-const fx={};let authState=null,signIn=()=>{},signOutNow=()=>{},unsub=[];
+const fx={};let authState=null,signIn=()=>{},signOutNow=()=>{},unsub=[],backup=()=>{};
 let draft=null,busy=false,repAcc='',repCat='',budEdit=false;
 const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 let month=todayStr().slice(0,7);
@@ -386,7 +386,7 @@ const VIEWS={
     add(f,i,btn('Додати',()=>{const v=i.value.trim();if(!v||!ready()||cats().includes(v))return;cfg.cats.push(v);saveCfg();render()},'primary'));l.append(f);
     const a=card('Дані'),file=el('input');file.type='file';file.accept='.json,application/json';file.hidden=true;
     file.onchange=()=>importFile(file.files[0]);
-    add(a,btn('Імпортувати витрати з файлу',()=>file.click(),'muted'),file,el('div'),btn('Вийти з акаунта',()=>signOutNow(),'muted'));
+    add(a,btn('Зберегти копію на Google Диск',()=>backup(true),'muted'),el('div'),btn('Імпортувати витрати з файлу',()=>file.click(),'muted'),file,el('div'),btn('Вийти з акаунта',()=>signOutNow(),'muted'));
     return[b,l,a];
   }
 };
@@ -411,7 +411,9 @@ async function importFile(f){
   try{
     const d=JSON.parse(await f.text());
     for(const{id,...item}of d.expenses)await db.doc('data/users/'+uid+'/'+id).set(item);
-    if(d.budget){cfg.budget=d.budget;await saveCfg()}
+    if(d.config)cfg={...cfg,...d.config};
+    else if(d.budget)cfg.budget=d.budget;
+    await saveCfg();
     status('Імпортовано: '+d.expenses.length);
   }catch(e){status('Не вдалося імпортувати файл')}
 }
@@ -522,12 +524,13 @@ $('save').onclick=async()=>{
     if(q)cfg.rates.USD=q.usd;if(cur!=='EUR')cfg.rates[cur]=r;saveCfg();
     busy=false;if(draft===d)closeSheet();month=date.slice(0,7);render();
     status(cur==='EUR'||same||q||d.manual?'Збережено':'Збережено. Курс із мережі не отримано, взято останній');
+    backup(false);
   }catch(e){busy=false;$('save').disabled=false;warn('Не збережено, спробуйте ще раз')}
 };
 $('del').onclick=async()=>{
   const b=$('del'),d=draft;if(!ready())return;
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно видалити?';return}
-  try{await db.doc('data/users/'+uid+'/'+d.orig.id).delete();closeSheet()}catch(e){status('Не вдалося видалити')}
+  try{await db.doc('data/users/'+uid+'/'+d.orig.id).delete();closeSheet();backup(false)}catch(e){status('Не вдалося видалити')}
 };
 
 // Firestore behind the same small interface the screens use.
@@ -546,7 +549,34 @@ async function connect(){
     };
     signIn=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>status('Не вдалося увійти: '+(e.code||e.message)));
     signOutNow=()=>A.signOut(auth);
+    // Copy to the user's own Google Drive. drive.file: the app sees only files it created.
+    let token=null,until=0,queue=Promise.resolve();
+    const NAME='vytraty-backup.json';
+    const drive=async(url,opt={})=>{const r=await fetch('https://www.googleapis.com/'+url,{...opt,headers:{Authorization:'Bearer '+token,...opt.headers}});if(!r.ok){if(r.status===401)token=null;throw new Error('Drive '+r.status)}return r.json()};
+    const upload=async()=>{
+      if(!items.length)return status('Немає витрат для копії');
+      const body=JSON.stringify({saved:new Date().toISOString(),config:cfg,expenses:items},null,1);
+      const found=await drive('drive/v3/files?fields=files(id)&q='+encodeURIComponent("name='"+NAME+"' and trashed=false"));
+      const id=found.files[0]?.id;
+      if(id)await drive('upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});
+      else{const b='vytraty-part',meta=JSON.stringify({name:NAME,mimeType:'application/json'});
+        await drive('upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
+          body:'--'+b+'\r\nContent-Type: application/json\r\n\r\n'+meta+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--'})}
+      status('Копію збережено на Google Диск');
+    };
+    backup=async interactive=>{
+      try{
+        if(!token||Date.now()>until){
+          if(!interactive)return;
+          const p=new A.GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/drive.file');p.setCustomParameters({login_hint:auth.currentUser.email||''});
+          const res=await A.reauthenticateWithPopup(auth.currentUser,p);
+          token=A.GoogleAuthProvider.credentialFromResult(res).accessToken;until=Date.now()+55*60000;
+        }
+        await(queue=queue.catch(()=>{}).then(upload));
+      }catch(e){status('Копію на Диск не збережено: '+(e.code||e.message))}
+    };
     A.onAuthStateChanged(auth,user=>{
+      if(!user)token=null;
       unsub.forEach(f=>f());unsub=[];gotItems=gotCfg=false;items=[];cfg=structuredClone(DEFAULT);
       if(draft)closeSheet();
       uid=user?.uid;authState=!!user;render();
