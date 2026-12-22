@@ -693,30 +693,39 @@ function dueCard(){
 }
 // ----- receipt scan (Firebase AI Logic) -----
 const MODEL='gemini-3.8-flash';
-let ai=null;
+let ai=null,appCheck=null;
+// Every step has a time limit, so the button never waits forever.
+const within=(p,sec,what)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(what+': немає відповіді за '+sec+' с')),sec*1000))]);
 async function loadAi(){
   if(ai)return ai;
   const base='https://www.gstatic.com/firebasejs/13.4.0/';
   const[App,C,G]=await Promise.all(['app','app-check','ai'].map(n=>import(base+'firebase-'+n+'.js')));
   const app=App.getApp();
-  C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(window.APP_CHECK_KEY),isTokenAutoRefreshEnabled:true});
-  return ai={G,service:G.getAI(app,{backend:new G.GoogleAIBackend()})};
+  // Kept between tries: App Check can only be initialised once.
+  appCheck||=C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(window.APP_CHECK_KEY),isTokenAutoRefreshEnabled:true});
+  return ai={G,C,service:G.getAI(app,{backend:new G.GoogleAIBackend()})};
 }
 // A smaller copy of the photo: faster to send and it carries no location data.
 async function shrink(file){
-  const img=await createImageBitmap(file),k=Math.min(1,1800/Math.max(img.width,img.height)),c=el('canvas');
+  const img=await createImageBitmap(file),k=Math.min(1,1400/Math.max(img.width,img.height)),c=el('canvas');
   c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   return c.toDataURL('image/jpeg',.85).split(',')[1];
 }
-async function readReceipt(file){
-  const{G,service}=await loadAi(),S=G.Schema,names=cats();
+async function readReceipt(file,step){
+  step('Підключаю ШІ');
+  const{G,C,service}=await within(loadAi(),20,'Завантаження модулів');
+  step('Перевірка App Check');
+  await within(C.getToken(appCheck),25,'App Check');
+  const S=G.Schema,names=cats();
   const schema=S.object({properties:{total:S.number(),currency:S.string(),date:S.string(),store:S.string(),category:S.enumString({enum:names}),
     items:S.array({items:S.object({properties:{original:S.string(),translation:S.string(),price:S.number(),category:S.enumString({enum:names})}})})}});
-  const model=G.getGenerativeModel(service,{model:MODEL,generationConfig:{responseMimeType:'application/json',responseSchema:schema}});
+  const model=G.getGenerativeModel(service,{model:MODEL,generationConfig:{responseMimeType:'application/json',responseSchema:schema,...(G.ThinkingLevel?{thinkingConfig:{thinkingLevel:G.ThinkingLevel.LOW}}:{})}});
   const lang={uk:'Ukrainian',en:'English'}[cfg.lang]||'Ukrainian';
-  const res=await model.generateContent(['This is a photo of a shop receipt. Read it. total is the amount actually paid, currency is its ISO 4217 code, date is YYYY-MM-DD (convert Buddhist era years), store is the shop name. '+
+  step('Читаю чек');
+  const data=await shrink(file);
+  const res=await within(model.generateContent(['This is a photo of a shop receipt. Read it. total is the amount actually paid, currency is its ISO 4217 code, date is YYYY-MM-DD (convert Buddhist era years), store is the shop name. '+
     'List every purchased line with its original text, a short '+lang+' translation, the line price after discounts and the best category. category is the best category for the whole receipt. Use empty strings or 0 for what you cannot read. Do not invent lines.',
-    {inlineData:{mimeType:'image/jpeg',data:await shrink(file)}}]);
+    {inlineData:{mimeType:'image/jpeg',data}}]),90,'Відповідь ШІ');
   return JSON.parse(res.response.text());
 }
 function fillReceipt(x){
@@ -742,10 +751,12 @@ $('scan').onclick=()=>{
 };
 $('shot').onchange=async()=>{
   const file=$('shot').files[0],d=draft;if(!file||!d)return;
-  const b=$('scan');b.disabled=true;b.textContent='Читаю чек…';
-  try{const x=await readReceipt(file);if(d===draft)fillReceipt(x)}
+  const b=$('scan');b.disabled=true;
+  let name='Читаю чек',sec=0;const show=()=>b.textContent=name+'… '+sec+' с';show();
+  const tick=setInterval(()=>{sec++;show()},1000);
+  try{const x=await readReceipt(file,t=>{name=t;show()});if(d===draft)fillReceipt(x)}
   catch(e){if(d===draft){$('rateRow').hidden=false;$('rateLabel').textContent='Чек не прочитано: '+String(e.message||e.code).slice(0,160)}}
-  b.disabled=false;b.textContent='📷 Сканувати чек';
+  clearInterval(tick);b.disabled=false;b.textContent='📷 Сканувати чек';
 };
 // ----- category from earlier descriptions -----
 function suggest(){
