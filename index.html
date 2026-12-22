@@ -722,7 +722,7 @@ async function readReceipt(file,step,onHead){
   step('Перевірка App Check');
   await within(C.getToken(appCheck),25,'App Check');
   const S=G.Schema,names=cats().filter(c=>!NOT_ON_RECEIPTS.includes(c)),category=S.enumString({enum:names});
-  const rules=' Category rules: all food (including fish and seafood to eat, cooking ingredients, coffee beans from a shop) and soft drinks are Groceries. '+
+  const rules=' Category rules: all food (including fish and seafood to eat, cooking ingredients, coffee beans from a shop) and soft drinks are Groceries, except snacks and sweets (chips, chocolate, candy, ice cream, biscuits and the like), which are Impulse. '+
     'Coffee is only coffee drinks and the pastry taken with them in a cafe or coffee shop. Eating out is restaurants, cafes and food delivery. Beer, wine and spirits are bar. '+
     'Fish is only fishing tackle, bait and other things for going fishing. Sigarettes is cigarettes, vapes and heated tobacco. Health is pharmacy, vitamins and doctors. '+
     'Electronics is devices and accessories, Digital is apps and subscriptions. Mobile is phone service, Bills is utilities and home internet. Transport is taxi and metro, Travel is tickets and hotels. Relocate is moving and visas. '+
@@ -755,7 +755,7 @@ async function readReceipt(file,step,onHead){
   if(rest.error)throw new Error('суму заповнено, позиції не прочитано');
   return{amount,main:receiptCat(head.category),items:rest.items};
 }
-const NOT_ON_RECEIPTS=['Home','Family care','Impulse','Shopping'];
+const NOT_ON_RECEIPTS=['Home','Family care','Shopping'];
 const receiptNum=v=>Number.isFinite(v)&&v>0?Math.round(v*100)/100:0;
 const receiptCat=c=>cats().includes(c)?c:'Other';
 function fillReceipt(x){
