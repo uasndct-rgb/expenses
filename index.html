@@ -466,6 +466,7 @@ let importing=false;
 async function importFile(f){
   if(!f||!ready()||importing)return;
   importing=true;
+  let lock;try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
   try{
     const text=await f.text(),d=/^\uFEFF?\s*\{/.test(text)?JSON.parse(text):fromSaldo(text);
     // Entries without a rate get the rate of their own date.
@@ -482,13 +483,15 @@ async function importFile(f){
     if(d.config)cfg={...cfg,...d.config};
     else if(d.budget)cfg.budget=d.budget;
     await saveCfg();
-    for(let i=0;i<list.length;i+=400){
-      status('Зберігаю: '+i+' / '+list.length);
-      await db.batch(list.slice(i,i+400).map(({id,...item})=>['data/users/'+uid+'/'+id,item]));
-    }
+    // Queue every batch at once: the local cache keeps them and finishes sending even after a restart.
+    status('Зберігаю: '+list.length+'. Не закривайте застосунок…');
+    const sends=[];
+    for(let i=0;i<list.length;i+=400)sends.push(db.batch(list.slice(i,i+400).map(({id,...item})=>['data/users/'+uid+'/'+id,item])));
+    await Promise.all(sends);
     status('Імпортовано: '+list.length+(missed?'. Без курсу: '+missed+', імпортуйте файл ще раз':''));
     backup(false);
   }catch(e){status('Не вдалося імпортувати файл: '+(e.code||e.message))}
+  lock?.release().catch(()=>{});
   importing=false;
 }
 function go(id){tab=id;render();scrollTo(0,0)}
