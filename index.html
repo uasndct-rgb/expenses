@@ -736,6 +736,7 @@ async function readReceipt(file,step,onHead){
   const lines=ask({items:S.array({items:S.object({properties:{original:S.string(),translation:S.string(),price:S.number(),category}})})},
     'This is a photo of a shop receipt, often from Thailand. List every purchased line. original is the text exactly as printed. translation says in natural '+lang+' what the product is: '+
     'read the shop abbreviations, brand names, sizes and flavours, and name the kind of product rather than transliterating the sounds (keep brand names in Latin letters). '+
+    'Thai receipts: a bracket like (นน. 1.510) is the weight in kg of the line above, not a product; กป = can, ลัง = case, ก. = grams, มล. = ml, P10 = pack of 10; ช้าง is Chang beer, โพรเทค Protex soap, เดทตอล Dettol, ดัชชี่ Dutchie yoghurt. '+
     'If a line cannot be understood, put the original text in translation instead of guessing. price is the line price after discounts. category is the best category. Do not invent lines.',[...MODELS].reverse(),large).catch(e=>({error:e}));
   const head=await ask({total:S.number(),currency:S.string(),date:S.string(),store:S.string(),category},
     'This is a photo of a shop receipt. total is the amount actually paid, currency is its ISO 4217 code, date is YYYY-MM-DD (convert Buddhist era years), store is the shop name, category is the best category for the whole receipt. Use empty strings or 0 for what you cannot read.',MODELS,small);
