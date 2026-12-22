@@ -198,6 +198,25 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .crow{font-size:17px}
 .catlist .crow{min-height:60px}
 .crow.danger{color:var(--bad)}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f2f7;--card:#fff;--soft:rgba(118,118,128,.12);--ink:#000;--muted:rgba(60,60,67,.6);--line:rgba(60,60,67,.18);--strong:#08f;--onstrong:#fff;--tint:#08f;--bad:#ff3b30;--ok:#34c759;--sep:#e6e6e6;--fill:rgba(118,118,128,.12);--sel:#ededed;--glass:rgba(250,250,250,.72);--edge:#e8e8e8}
+:root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--soft:rgba(118,118,128,.24);--ink:#fff;--muted:rgba(235,235,245,.6);--line:rgba(84,84,88,.65);--strong:#0091ff;--onstrong:#fff;--tint:#0091ff;--bad:#ff453a;--ok:#30d158;--sep:rgba(84,84,88,.6);--fill:rgba(118,118,128,.24);--sel:rgba(255,255,255,.14);--glass:rgba(36,36,38,.72);--edge:rgba(255,255,255,.14)}
+.link{cursor:pointer}
+.chips{flex-wrap:wrap;overflow:visible}
+.chips select{flex:1 1 40%;min-width:0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.stats div{min-width:0}
+.stats b{display:block;font-size:20px;overflow-wrap:anywhere}
+.stats small,.line small{color:var(--muted);font-size:13px}
+.line{display:flex;justify-content:space-between;gap:10px;padding:8px 0}
+.line+.line{border-top:1px solid var(--sep)}
+.line>span{min-width:0;overflow-wrap:anywhere}
+.line b{white-space:nowrap;text-align:right}
+.up{color:var(--bad)}.down{color:var(--ok)}
+#q{width:100%;background:var(--card);border-radius:999px;padding:12px 18px;margin-bottom:10px}
+.day{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin:14px 8px 6px}
+.day+.card{padding:2px 16px}
+.wide{width:100%;min-height:44px;color:var(--tint);font-weight:600}
+.field select{max-width:60%}
 </style>
 </head>
 <body>
@@ -230,24 +249,25 @@ const ICONS={Home:'🏠',Groceries:'🛒',Coffee:'☕','Eating out':'🍴',bar:'
 const OLD_CAT={'Еда':'Groceries','Транспорт':'Transport','Жильё':'Home','Здоровье':'Health','Развлечения':'Entertainment','Покупки':'Shopping','Прочее':'Other'};
 const OLD_WALLET={'Наличные':'Cash','Карта':'Card','Банк':'Bank'};
 const COLORS=['#3f59b0','#559cb3','#5cb07d','#8db34c','#bac873','#e0c662','#f0bd55','#e09479','#ea7065','#e84c60','#a48d86','#7d68b8','#c06aa8','#8f9aa6'];
-const DEFAULT={base:'EUR',budget:0,limits:{},cats:[],rates:{USD:1.07,UAH:48.6},wallets:[{id:'cash',name:'Cash'},{id:'card',name:'Card'},{id:'bank',name:'Bank'}]};
+const DEFAULT={base:'EUR',theme:'',defWallet:'',defCur:'',recent:5,cents:false,hide:false,budget:0,limits:{},cats:[],rates:{USD:1.07,UAH:48.6},wallets:[{id:'cash',name:'Cash'},{id:'card',name:'Card'},{id:'bank',name:'Bank'}]};
 const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 const TABS=[['dash',svg('<rect x="3" y="3" width="7.5" height="10" rx="2"/><rect x="13.5" y="3" width="7.5" height="6" rx="2"/><rect x="13.5" y="12" width="7.5" height="9" rx="2"/><rect x="3" y="16" width="7.5" height="5" rx="2"/>'),'Дашборд'],['acc',svg('<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6 15h4"/>'),'Рахунки'],['rep',svg('<path d="M11 4a8.5 8.5 0 1 0 9 9h-9z"/><path d="M14.5 2.8v7h7a7.5 7.5 0 0 0-7-7z"/>'),'Звіти'],['set',svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),'Параметри']];
 const OLD_CACHE='fin-tracker-cache-v1';
 let cfg=structuredClone(DEFAULT),items=[],db,uid,gotItems=false,gotCfg=false,tab='dash';
 const fx={};let authState=null,signIn=()=>{},signOutNow=()=>{},unsub=[],backup=()=>{};
-let draft=null,busy=false,repAcc='',repCat='',budEdit=false;
+let draft=null,busy=false,repAcc='',repCat='',repCur='',repPer='m',budEdit=false,q='',shownTx=100;
 const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 let month=todayStr().slice(0,7);
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ready=()=>navigator.onLine&&gotItems&&gotCfg;
 const rateOf=c=>c==='EUR'?1:cfg.rates[c];
-const money=(n,c,d)=>{try{return new Intl.NumberFormat('uk-UA',{style:'currency',currency:c,currencyDisplay:'narrowSymbol',...(d===0?{maximumFractionDigits:0,minimumFractionDigits:0}:{})}).format(n)}catch(e){return n.toFixed(d===0?0:2)+' '+c}};
+const money=(n,c,d)=>{if(cfg.hide)return'•••';try{return new Intl.NumberFormat('uk-UA',{style:'currency',currency:c,currencyDisplay:'narrowSymbol',...(d===0?{maximumFractionDigits:0,minimumFractionDigits:0}:{})}).format(n)}catch(e){return n.toFixed(d===0?0:2)+' '+c}};
 // Amounts in EUR use the rate saved with each expense.
 const eurOf=(i,a=i.amount)=>{const r=i.cur==='EUR'?1:i.r||rateOf(i.cur);return r?a/r:0};
 const inBase=(i,a=i.amount)=>eurOf(i,a)*(cfg.base==='EUR'?1:i.usd||cfg.rates.USD);
 const fromEur=e=>cfg.base==='EUR'?e:e*cfg.rates.USD;
-const total=(e)=>money(e,cfg.base,0);
+const total=(e)=>money(e,cfg.base,cfg.cents?2:0);
+const avg=v=>v&&v<10?money(v,cfg.base,2):total(v);
 const sum=l=>l.reduce((s,i)=>s+inBase(i),0);
 const inMonth=m=>items.filter(i=>String(i.date).startsWith(m));
 const partsOf=i=>{const p=Array.isArray(i.parts)?i.parts:[];const rest=i.amount-p.reduce((s,x)=>s+x.amount,0);return[{cat:i.cat,amount:rest},...p]};
@@ -276,8 +296,9 @@ function budgetCard(m){
   add(c,line,bar(spent,limit),left<0?el('div','⚠️ Загальний бюджет перевищено'):null);
   return c;
 }
+const sortTx=l=>[...l].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
 function donutCard(m,title,all){
-  const data=byCat(inMonth(m)),c=card(title);
+  const data=byCat(inMonth(m)),c=card(title+' ›');c.classList.add('link');c.onclick=()=>{month=m;repPer='m';repCat=repAcc=repCur='';go('rep')};
   if(!data.length){c.append(el('div','Витрат ще немає','muted'));return c}
   const shown=all||data.length<=5?data:[...data.slice(0,4),['ще '+(data.length-4),data.slice(4).reduce((s,x)=>s+x[1],0)]];
   const sumAll=data.reduce((s,x)=>s+x[1],0),NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
@@ -300,7 +321,7 @@ function txRow(it){
   add(b,el('div',Array.isArray(it.parts)&&it.parts.length?'⑂':icon(it.cat),'ico'),info,amt);return b;
 }
 function txCard(title,list){
-  const c=card(title),sorted=[...list].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
+  const c=card(title),sorted=sortTx(list);
   if(!sorted.length)c.append(el('div',gotItems?'Поки порожньо':'Завантаження…','muted'));
   sorted.forEach(i=>c.append(txRow(i)));return c;
 }
@@ -311,8 +332,29 @@ function field(label,value,onSave){
 }
 const VIEWS={
   dash(){
-    const now=todayStr().slice(0,7),last=[...items].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id))).slice(0,5);
-    return[budgetCard(now),donutCard(now,'Топ категорії витрат, '+monthName(now,true)),txCard('Останні 5 транзакцій',last)];
+    const now=todayStr().slice(0,7),n=cfg.recent||5,last=txCard('Останні '+n+' транзакцій ›',sortTx(items).slice(0,n)),h=last.querySelector('h2');
+    h.classList.add('link');h.onclick=()=>{q='';shownTx=100;go('tx')};
+    return[budgetCard(now),donutCard(now,'Топ категорії витрат, '+monthName(now,true)),last];
+  },
+  tx(){
+    const top=el('div',null,'spread topbar');add(top,btn('‹',()=>go('dash'),'round'),el('span','Записів: '+items.length,'muted'));
+    const search=el('input'),box=el('div');search.id='q';search.type='search';search.placeholder='Пошук: опис, категорія, сума, дата';search.value=q;
+    const fill=()=>{
+      const text=q.trim().toLowerCase().replace(',','.');
+      const found=sortTx(text?items.filter(i=>[i.note,i.memo,partsOf(i).map(p=>p.cat).join(' '),wName(wallet(i.wallet)),i.cur,i.amount,String(i.date).split('-').reverse().join('.'),i.date].join(' ').toLowerCase().includes(text)):items);
+      const sums={};for(const i of found)sums[i.date]=(sums[i.date]||0)+inBase(i);
+      const out=[];let day='',group;
+      for(const i of found.slice(0,shownTx)){
+        if(i.date!==day){day=i.date;const h=el('div',null,'day');add(h,el('span',new Date(day+'T12:00').toLocaleDateString('uk-UA',{day:'numeric',month:'long',year:'numeric',weekday:'short'})),el('span',total(sums[day])));group=card();out.push(h,group)}
+        group.append(txRow(i));
+      }
+      if(text&&found.length)out.unshift(el('div','Знайдено: '+found.length+' на '+total(sum(found)),'muted'));
+      if(!found.length)out.push(el('div','Нічого не знайдено','muted'));
+      if(found.length>shownTx)out.push(btn('Показати ще',()=>{shownTx+=100;fill()},'wide'));
+      box.replaceChildren(...out);
+    };
+    search.oninput=()=>{q=search.value;shownTx=100;fill()};fill();
+    return[top,search,box];
   },
   acc(){
     const list=card('Витрати за '+monthName(month));
@@ -330,15 +372,26 @@ const VIEWS={
     return[monthNav(),list,n];
   },
   rep(){
-    const mine=m=>inMonth(m).filter(i=>!repAcc||wallet(i.wallet).id===repAcc);
+    const today=todayStr(),now=today.slice(0,7),step={m:1,q:3,y:12,all:0}[repPer];
+    const firstM=items.map(i=>String(i.date).slice(0,7)).sort()[0]||now;
+    const range=repPer==='m'?[month,month]:repPer==='q'?[addMonths(month,-2),month]:repPer==='y'?[month.slice(0,4)+'-01',month.slice(0,4)+'-12']:[firstM,'9999-12'];
+    const has=i=>!repCat||partsOf(i).some(p=>p.cat===repCat);
+    const fits=i=>(!repAcc||wallet(i.wallet).id===repAcc)&&(!repCur||i.cur===repCur);
+    const within=(a,b)=>items.filter(i=>{const m=String(i.date).slice(0,7);return m>=a&&m<=b&&fits(i)});
     const val=i=>repCat?partsOf(i).filter(p=>p.cat===repCat).reduce((s,p)=>s+inBase(i,p.amount),0):inBase(i);
-    const all=byCat(mine(month)),allSum=all.reduce((s,x)=>s+x[1],0),colorOf=n=>COLORS[n%COLORS.length];
-    const chips=el('div',null,'chips'),acc=el('select'),cat=el('select');
-    acc.setAttribute('aria-label','Рахунок');cat.setAttribute('aria-label','Категорія');
-    options(acc,[['','Всі рахунки'],...cfg.wallets.map(w=>[w.id,wName(w)])],repAcc);
-    options(cat,[['','Всі категорії'],...cats().map(c=>[c,c])],repCat);
-    acc.onchange=()=>{repAcc=acc.value;render()};cat.onchange=()=>{repCat=cat.value;render()};
-    add(chips,acc,cat);
+    const sumV=l=>l.reduce((s,i)=>s+val(i),0);
+    const base=within(...range),list=base.filter(has),spent=sumV(list);
+    const label=repPer==='all'?'Увесь час':repPer==='y'?month.slice(0,4)+' рік':repPer==='q'?monthName(range[0],true)+' – '+monthName(month,true)+' '+month.slice(0,4):monthName(month);
+    const all=byCat(base),allSum=all.reduce((s,x)=>s+x[1],0),colorOf=n=>COLORS[n%COLORS.length];
+
+    const chips=el('div',null,'chips'),sel=(name,opts,value,set)=>{const e=el('select');e.setAttribute('aria-label',name);options(e,opts,value);e.onchange=()=>{set(e.value);render()};chips.append(e)};
+    sel('Період',[['m','Місяць'],['q','3 місяці'],['y','Рік'],['all','Увесь час']],repPer,v=>repPer=v);
+    sel('Рахунок',[['','Всі рахунки'],...cfg.wallets.map(w=>[w.id,wName(w)])],repAcc,v=>repAcc=v);
+    sel('Категорія',[['','Всі категорії'],...cats().map(c=>[c,c])],repCat,v=>repCat=v);
+    sel('Валюта витрати',[['','Всі валюти'],...[...new Set(items.map(i=>i.cur))].sort().map(c=>[c,c])],repCur,v=>repCur=v);
+    const nav=el('div',null,'month');
+    if(step)add(nav,btn('‹',()=>{month=addMonths(month,-step);render()}),el('b',label),btn('›',()=>{month=addMonths(month,step);render()}));else nav.append(el('b',label));
+
     const shown=all.map((x,n)=>[...x,colorOf(n)]).filter(x=>!repCat||x[0]===repCat),shownSum=shown.reduce((s,x)=>s+x[1],0);
     const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg'),len=2*Math.PI*100;
     svg.setAttribute('viewBox','0 0 240 240');svg.setAttribute('class','ring');
@@ -348,20 +401,66 @@ const VIEWS={
     for(const[,v,color]of shown){const part=v/shownSum*len;node('circle',{cx:120,cy:120,r:100,fill:'none',stroke:color,'stroke-width':24,'stroke-dasharray':Math.max(.8,part-(shown.length>1?2.5:0))+' '+len,'stroke-dashoffset':-off,transform:'rotate(-90 120 120)'});off+=part}
     node('text',{x:120,y:92,'font-size':14}).textContent=repCat||'Всі витрати';
     node('text',{x:120,y:128,'font-size':shownSum>=100000?24:31,'font-weight':700}).textContent=total(shownSum);
-    node('text',{x:120,y:153,'font-size':13,opacity:.6}).textContent=monthName(month);
-    const now=todayStr().slice(0,7),first=[month,addMonths(now,-8),...items.map(i=>String(i.date).slice(0,7))].sort()[0],end=month>now?month:now,ms=[];
+    node('text',{x:120,y:153,'font-size':13,opacity:.6}).textContent=label;
+
+    const first=[month,addMonths(now,-8),firstM].sort()[0],end=month>now?month:now,ms=[];
     for(let m=first;m<=end&&ms.length<240;m=addMonths(m,1))ms.push(m);
-    const vals=ms.map(m=>mine(m).reduce((s,i)=>s+val(i),0)),max=Math.max(...vals,1);
+    const vals=ms.map(m=>sumV(within(m,m).filter(has))),max=Math.max(...vals,1);
     const hist=el('div',null,'hist');
-    ms.forEach((m,n)=>{const b=btn(null,()=>{month=m;render()},m===month?'on':''),track=el('span'),fill=el('i');fill.style.height=vals[n]/max*100+'%';track.append(fill);add(b,track,el('small',monthName(m,true).replace('.','')+(m.endsWith('-01')?' '+m.slice(2,4):'')));b.setAttribute('aria-label',monthName(m)+' '+total(vals[n]));hist.append(b)});
-    requestAnimationFrame(()=>{const o=hist.querySelector('.on');if(o)hist.scrollLeft=o.offsetLeft-hist.offsetLeft-hist.clientWidth+o.offsetWidth});
-    const list=el('section',null,'card catlist');
-    const row=(name,color,pct,v,key)=>{const b=btn(null,()=>{repCat=key;render();$('repTx')?.scrollIntoView({behavior:'smooth'})},'crow'+(key&&key===repCat?' on':'')),label=el('span',name+(pct?': ':''));if(pct)label.append(el('em',pct));if(color){const sq=el('i');sq.style.background=color;b.append(sq)}add(b,label,el('b',total(v)+' ›'));list.append(b)};
+    ms.forEach((m,n)=>{const b=btn(null,()=>{month=m;repPer='m';render()},m>=range[0]&&m<=range[1]?'on':''),track=el('span'),fill=el('i');fill.style.height=vals[n]/max*100+'%';track.append(fill);add(b,track,el('small',monthName(m,true).replace('.','')+(m.endsWith('-01')?' '+m.slice(2,4):'')));b.setAttribute('aria-label',monthName(m)+' '+total(vals[n]));hist.append(b)});
+    requestAnimationFrame(()=>{const o=[...hist.querySelectorAll('.on')].pop();if(o)hist.scrollLeft=o.offsetLeft-hist.offsetLeft-hist.clientWidth+o.offsetWidth});
+
+    // Numbers for the chosen period. The unfinished period is measured up to today.
+    const day=d=>Date.parse(d+'T00:00:00Z')/864e5,lastDay=m=>{const[y,n]=m.split('-').map(Number);return m+'-'+new Date(y,n,0).getDate()};
+    const from=range[0]+'-01',to=range[1]>=now?today:lastDay(range[1]),days=Math.max(1,day(to)-day(from)+1),past=list.filter(i=>i.date<=today);
+    const stats=card('Підсумок'),grid=el('div',null,'stats');
+    const stat=(name,value,cls)=>{const d=el('div');add(d,el('small',name),el('b',value,cls));grid.append(d)};
+    stat('Витрачено',total(spent));stat('Транзакцій',String(list.length));
+    stat('В середньому за день',avg(sumV(past)/days));stat('Середня транзакція',avg(list.length?spent/list.length:0));
+    let prev=[];
+    if(step){
+      prev=within(addMonths(range[0],-step),addMonths(range[1],-step)).filter(has);
+      // Compare the same number of days when the current period is not over.
+      if(range[1]>=now&&range[0]<=now){const cut=addMonths(now,-step)+today.slice(7);prev=prev.filter(i=>i.date<=cut)}
+      const was=sumV(prev),diff=was?Math.round((sumV(past)-was)/was*100):null;
+      stat('До попереднього періоду',diff==null?'—':(diff>0?'+':'')+diff+'%',diff>0?'up':diff<0?'down':'');
+      stat('Було тоді',total(was));
+    }
+    const monthBudget=fromEur(cfg.budget);
+    if(repPer==='m'&&month===now&&monthBudget&&!repCat&&!repAcc&&!repCur){
+      const left=day(lastDay(now))-day(today)+1;
+      stat('Можна в день до кінця місяця',total(Math.max(0,monthBudget-spent)/left));
+    }
+    if(repPer!=='m'){const months=new Set(list.map(i=>String(i.date).slice(0,7))).size;stat('В середньому за місяць',total(months?spent/months:0))}
+    stats.append(grid);
+
+    const catList=el('section',null,'card catlist');
+    const row=(name,color,pct,v,key)=>{const b=btn(null,()=>{repCat=key;render()},'crow'+(key&&key===repCat?' on':'')),lab=el('span',name+(pct?': ':''));if(pct)lab.append(el('em',pct));if(color){const sq=el('i');sq.style.background=color;b.append(sq)}add(b,lab,el('b',total(v)+' ›'));catList.append(b)};
     row('Всі витрати','','',allSum,'');
     all.forEach(([name,v],n)=>row(name,colorOf(n),v/allSum<.01?'<1%':Math.round(v/allSum*100)+'%',v,name));
-    const tx=txCard('Транзакції'+(repCat?': '+repCat:''),mine(month).filter(i=>!repCat||partsOf(i).some(p=>p.cat===repCat)));
-    tx.id='repTx';
-    return[chips,monthNav(),svg,hist,list,tx];
+
+    const out=[chips,nav,svg,hist,stats,catList];
+    const lines=(title,rows)=>{if(!rows.length)return;const c=card(title);for(const[name,sub,value,cls]of rows){const r=el('div',null,'line'),a=el('span',name);if(sub)add(a,el('br'),el('small',sub));add(r,a,el('b',value,cls));c.append(r)}out.push(c)};
+    if(step&&!repCat){
+      const a=Object.fromEntries(byCat(past)),b=Object.fromEntries(byCat(prev));
+      lines('Що змінилось',[...new Set([...Object.keys(a),...Object.keys(b)])].map(c=>[c,(a[c]||0)-(b[c]||0)]).filter(x=>Math.abs(x[1])>=1).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,5)
+        .map(([c,d])=>[icon(c)+' '+c,total(b[c]||0)+' → '+total(a[c]||0),(d>0?'+':'−')+total(Math.abs(d)),d>0?'up':'down']));
+    }
+    if(list.length){
+      const week=['Понеділок','Вівторок','Середа','Четвер','Пʼятниця','Субота','Неділя'],byDay=Array(7).fill(0);
+      for(const i of list)byDay[(new Date(i.date+'T12:00').getDay()+6)%7]+=val(i);
+      const wc=card('За днями тижня'),top=Math.max(...byDay,1);
+      byDay.forEach((v,n)=>{const r=el('div',null,'line');add(r,el('span',week[n]),el('b',total(v)));wc.append(r,bar(v,top))});out.push(wc);
+      const group=(key,name)=>{const m={};for(const i of list){const k=key(i);if(!k)continue;m[k]??={n:0,v:0,orig:0};m[k].n++;m[k].v+=val(i);m[k].orig+=i.amount}return Object.entries(m).sort((a,b)=>b[1].v-a[1].v).map(([k,x])=>name(k,x))};
+      lines('За рахунками',group(i=>wallet(i.wallet).id,(k,x)=>[wName(wallet(k)),'Транзакцій: '+x.n,total(x.v)]));
+      lines('За валютами',group(i=>i.cur,(k,x)=>[k,repCat?'Транзакцій: '+x.n:money(x.orig,k),total(x.v)]));
+      lines('Топ описів',group(i=>i.note?.trim(),(k,x)=>[k,'Разів: '+x.n,total(x.v)]).slice(0,7));
+      const big=card('Найбільші витрати');[...list].sort((a,b)=>val(b)-val(a)).slice(0,5).forEach(i=>big.append(txRow(i)));out.push(big);
+    }
+    const tx=txCard('Транзакції'+(repCat?': '+repCat:''),sortTx(list).slice(0,30));
+    if(list.length>30)tx.append(el('div','Показано 30 з '+list.length+'. Усі є в списку транзакцій на Дашборді.','muted'));
+    out.push(tx);
+    return out;
   },
   bud(){
     const top1=el('div',null,'spread topbar');
@@ -385,21 +484,50 @@ const VIEWS={
       keys.forEach(k=>c.append(line(icon(k)+' '+k,spent[k]||0,fromEur(cfg.limits[k]))))}
     return[top1,monthNav(),sumCard,c];
   },
+  cats(){
+    const top=el('div',null,'spread topbar');add(top,btn('‹',()=>go('set'),'round'),el('span','Ліміт на місяць, '+cfg.base,'muted'));
+    const toEur=v=>cfg.base==='EUR'?v:v/cfg.rates.USD,shown=v=>v?Math.round(fromEur(v)*100)/100:'';
+    const l=card(),used=new Set(items.flatMap(i=>partsOf(i).map(p=>p.cat)));
+    cats().forEach(k=>{const f=field(icon(k)+' '+k,shown(cfg.limits[k]),v=>{if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]});
+      if(cfg.cats.includes(k)&&!used.has(k))f.append(btn('✕',()=>{cfg.cats=cfg.cats.filter(c=>c!==k);delete cfg.limits[k];saveCfg();render()},'muted'));l.append(f)});
+    const n=card('Нова категорія'),f=el('div',null,'field'),i=el('input');i.id='newCat';i.placeholder='Назва';i.maxLength=30;i.style.flex=1;
+    add(f,i,btn('Додати',()=>{const v=i.value.trim();if(!v||!ready()||cats().includes(v))return;cfg.cats.push(v);saveCfg();render()},'primary'));n.append(f);
+    return[top,n,l];
+  },
   set(){
-    const b=card('Бюджет на місяць, '+cfg.base),toEur=v=>cfg.base==='EUR'?v:v/cfg.rates.USD,shown=v=>v?Math.round(fromEur(v)*100)/100:'';
-    b.append(field('Загальний',shown(cfg.budget),v=>cfg.budget=toEur(v)));
-    const l=card('Ліміти по категоріях');
-    cats().forEach(k=>l.append(field(icon(k)+' '+k,shown(cfg.limits[k]),v=>{if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]})));
-    const f=el('div',null,'field'),i=el('input');i.id='newCat';i.placeholder='Нова категорія';i.maxLength=30;i.style.flex=1;
-    add(f,i,btn('Додати',()=>{const v=i.value.trim();if(!v||!ready()||cats().includes(v))return;cfg.cats.push(v);saveCfg();render()},'primary'));l.append(f);
-    const a=card(),file=el('input');file.type='file';file.accept='.csv,.json,text/csv,application/json';file.hidden=true;
+    const item=(ico,label,fn,cls,right)=>{const r=btn(null,fn,'crow'+(cls?' '+cls:''));add(r,el('span',ico,'ico'),el('span',label),el('b',right||'›','muted'));return r};
+    const group=(...kids)=>{const c=card();c.className='card catlist';add(c,...kids);return c};
+    const pick=(label,opts,value,set)=>{const f=el('div',null,'field'),e=el('select');e.setAttribute('aria-label',label);options(e,opts,value);e.disabled=!ready();e.onchange=()=>{set(e.value);saveCfg();render()};add(f,el('span',label),e);return f};
+    const toEur=v=>cfg.base==='EUR'?v:v/cfg.rates.USD,shown=v=>v?Math.round(fromEur(v)*100)/100:'';
+    const main=card('Бюджет і категорії');main.append(field('Бюджет на місяць, '+cfg.base,shown(cfg.budget),v=>cfg.budget=toEur(v)),
+      item('🏷️','Категорії та ліміти',()=>go('cats'),'',cats().length+' ›'),item('💳','Рахунки',()=>go('acc'),'',cfg.wallets.length+' ›'));
+    const look=card('Вигляд');look.append(
+      pick('Тема',[['','Як у системі'],['light','Світла'],['dark','Темна']],cfg.theme,v=>cfg.theme=v),
+      pick('Валюта підсумків',[['EUR','EUR'],['USD','USD']],cfg.base,v=>cfg.base=v),
+      pick('Копійки в підсумках',[['','Ні'],['1','Так']],cfg.cents?'1':'',v=>cfg.cents=!!v),
+      pick('Приховати суми',[['','Ні'],['1','Так']],cfg.hide?'1':'',v=>cfg.hide=!!v),
+      pick('Транзакцій на Дашборді',[['5','5'],['10','10'],['20','20']],String(cfg.recent),v=>cfg.recent=+v));
+    const add_=card('Нова витрата');add_.append(
+      pick('Рахунок',[['','Останній використаний'],...cfg.wallets.map(w=>[w.id,wName(w)])],cfg.defWallet,v=>cfg.defWallet=v),
+      pick('Валюта',[['','Як у рахунку'],...currencies().map(c=>[c,c])],cfg.defCur,v=>cfg.defCur=v));
+    const file=el('input');file.type='file';file.accept='.csv,.json,text/csv,application/json';file.hidden=true;
     file.onchange=()=>importFile(file.files[0]);
-    a.className='card catlist';
-    const item=(ico,label,fn,cls)=>{const r=btn(null,fn,'crow'+(cls?' '+cls:''));add(r,el('span',ico,'ico'),el('span',label),el('b','›','muted'));return r};
-    add(a,item('📥','Імпортувати з файлу',()=>file.click()),item('☁️','Копія на Google Диск',()=>backup(true)),item('🚪','Вийти з акаунта',()=>signOutNow(),'danger'),file,el('div','Записів у базі: '+items.length,'muted'));
-    return[b,l,a];
+    const data=group(item('📥','Імпортувати з файлу',()=>file.click()),item('📤','Експорт у CSV',exportCsv),item('☁️','Копія на Google Диск',()=>backup(true)),file,el('div','Записів у базі: '+items.length,'muted'));
+    return[main,look,add_,data,group(item('🚪','Вийти з акаунта',()=>signOutNow(),'danger'))];
   }
 };
+function applyTheme(){
+  const t=cfg.theme||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
+  document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=t?(t==='dark'?'#000000':'#f2f2f7'):m.media.includes('dark')?'#000000':'#f2f2f7');
+}
+async function exportCsv(){
+  const cell=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+  const rows=[['date','amount','currency','amount_eur','category','wallet','description','note']];
+  for(const i of sortTx(items))for(const p of partsOf(i))rows.push([i.date,p.amount.toFixed(2),i.cur,eurOf(i,p.amount).toFixed(2),p.cat,wName(wallet(i.wallet)),i.note,i.memo]);
+  const file=new File(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],'vytraty-'+todayStr()+'.csv',{type:'text/csv'});
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=el('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
 function render(){
   if(!authState){
     $('title').textContent='Витрати';$('base').hidden=$('fab').hidden=$('nav').hidden=true;
@@ -409,12 +537,13 @@ function render(){
     $('view').replaceChildren(c);return;
   }
   $('base').hidden=$('fab').hidden=$('nav').hidden=false;
-  $('title').textContent=tab==='bud'?'Бюджет':TABS.find(t=>t[0]===tab)[2];
+  applyTheme();
+  $('title').textContent={bud:'Бюджет',tx:'Транзакції',cats:'Категорії'}[tab]||TABS.find(t=>t[0]===tab)[2];
   $('base').value=cfg.base;$('base').disabled=$('fab').disabled=!ready();
   const keep={};['newWallet','newCat'].forEach(i=>{if($(i))keep[i]=$(i).value});
   $('view').replaceChildren(...VIEWS[tab]());
   for(const i in keep)if($(i))$(i).value=keep[i];
-  $('nav').replaceChildren(...TABS.map(([id,ic,name])=>{const b=btn(name,()=>go(id),id===tab||(tab==='bud'&&id==='dash')?'on':'');b.insertAdjacentHTML('afterbegin',ic);return b}));
+  $('nav').replaceChildren(...TABS.map(([id,ic,name])=>{const b=btn(name,()=>go(id),id===({bud:'dash',tx:'dash',cats:'set'}[tab]||tab)?'on':'');b.insertAdjacentHTML('afterbegin',ic);return b}));
 }
 // Saldo CSV export: double entry, one expense = one account line plus one or more category lines.
 function parseCsv(text){
@@ -559,8 +688,8 @@ function renderParts(){
 function openSheet(it,saved){
   if(!ready())return;
   const lastW=items.length?[...items].sort((a,b)=>String(b.id).localeCompare(String(a.id)))[0].wallet:cfg.wallets[0].id;
-  const w=wallet(it?it.wallet:lastW);
-  draft=saved||{orig:it||null,expr:it?String(it.amount).replace('.',','):'',cur:it?it.cur:w.cur||'EUR',parts:it&&it.parts?structuredClone(it.parts):[],manual:false,
+  const w=wallet(it?it.wallet:cfg.wallets.some(x=>x.id===cfg.defWallet)?cfg.defWallet:lastW);
+  draft=saved||{orig:it||null,expr:it?String(it.amount).replace('.',','):'',cur:it?it.cur:cfg.defCur||w.cur||'EUR',parts:it&&it.parts?structuredClone(it.parts):[],manual:false,
     desc:it?.note||'',memo:it?.memo||'',date:it?.date||todayStr(),wallet:w.id,cat:it?.cat||'Other',code:''};
   $('sheetTitle').textContent=draft.orig?'Редагування':'Витрата';
   options($('curSel'),[...new Set([...currencies(),draft.cur==='*'?'EUR':draft.cur])].map(c=>[c,c]).concat([['*','Інша…']]),draft.cur);
@@ -578,7 +707,7 @@ $('close').onclick=closeSheet;
 $('amtBtn').oninput=()=>{draft.expr=$('amtBtn').value.replace(/\s/g,'');$('amtBtn').classList.toggle('has',!!draft.expr)};
 $('curSel').onchange=()=>{draft.cur=$('curSel').value;showRate()};
 $('code').onchange=$('date').onchange=()=>showRate();
-$('wallet').onchange=()=>{const c=wallet($('wallet').value).cur;if(c&&!draft.orig){draft.cur=c;$('curSel').value=c;showRate()}};
+$('wallet').onchange=()=>{const c=wallet($('wallet').value).cur;if(c&&!draft.orig&&!cfg.defCur){draft.cur=c;$('curSel').value=c;showRate()}};
 $('cat').onchange=()=>$('catIco').textContent=icon($('cat').value);
 $('rate').oninput=()=>draft.manual=true;
 $('split').onclick=()=>{draft.parts.push({cat:'Other',amount:0});renderParts()};
@@ -658,7 +787,7 @@ async function connect(){
       }catch(e){status('Копію на Диск не збережено: '+(e.code||e.message))}
     };
     A.onAuthStateChanged(auth,user=>{
-      if(!user)token=null;
+      if(!user){token=null;cfg.theme=''}
       unsub.forEach(f=>f());unsub=[];gotItems=gotCfg=false;items=[];cfg=structuredClone(DEFAULT);
       if(draft)closeSheet();
       uid=user?.uid;authState=!!user;render();
