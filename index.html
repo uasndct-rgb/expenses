@@ -472,21 +472,18 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 .foot{transition:opacity .2s}
 #sheet.covered .foot{opacity:0;pointer-events:none}
 /* budget widget, from the Figma frame "Widget Container" */
-.widget{--w:var(--ink);--g:#34c759;--track:rgba(0,0,0,.06);--tick:rgba(0,0,0,.1);padding:18px 16px;border-radius:27px;cursor:pointer}
-:root[data-theme=dark] .widget{--g:#67dd7e;--track:rgba(255,255,255,.07);--tick:rgba(255,255,255,.12);background:linear-gradient(#1f1f1f,#121212)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .widget{--g:#67dd7e;--track:rgba(255,255,255,.07);--tick:rgba(255,255,255,.12);background:linear-gradient(#1f1f1f,#121212)}}
+.widget{--g:#04de70;--track:rgba(0,0,0,.06);--tick:rgba(0,0,0,.1);padding:18px 16px;border-radius:27px;cursor:pointer}
+:root[data-theme=dark] .widget{--g:#04de70;--track:#292929;--tick:rgba(255,255,255,.12);background:linear-gradient(#1f1f1f,#121212)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .widget{--g:#04de70;--track:#292929;--tick:rgba(255,255,255,.12);background:linear-gradient(#1f1f1f,#121212)}}
 .wmonth{font-size:14px;line-height:17px;font-weight:510;letter-spacing:-.1px}
 .wmonth::first-letter{text-transform:uppercase}
 .wsum{margin-top:3px;font-size:24px;line-height:29px;font-weight:600;letter-spacing:-.3px}
 .wnote{margin-top:3px;font-size:12px;line-height:15px;letter-spacing:0;color:var(--muted)}
 .wset{margin-top:6px;min-height:36px;color:var(--tint)}
-.wchart{--c:var(--g);position:relative;display:flex;justify-content:space-evenly;height:36px;margin:16px 0 2px 4px;border-radius:0 8px 8px 0;background:var(--track)}
-.warm{--c:#f3ba43!important}.hot{--c:#e9572b!important}
-.wchart::before{content:'';position:absolute;z-index:1;left:-4px;top:-2px;width:4px;height:40px;border-radius:4px;background:var(--w)}
-.wchart u{width:1px;height:25px;background:var(--tick)}
-.wchart .long{height:36px;background:linear-gradient(var(--tick) 25px,transparent 25px),linear-gradient(var(--tick),var(--tick));}
+.wchart{--c:var(--g);position:relative;height:40px;margin:12px 0 0;border-radius:8px;overflow:hidden;background:var(--track)}
+.warm{--c:#feb80a!important}.hot{--c:#fe470a!important}
 .wchart i{position:absolute;left:0;top:0;bottom:0;min-width:2px;border-radius:0 9px 9px 0;background:var(--c)}
-.wrings{display:grid;grid-template-columns:repeat(5,1fr);margin:18px 0 -4px}
+.wrings{display:grid;grid-template-columns:repeat(5,1fr);margin:24px 0 -8px}
 .wrings button{--c:var(--g);display:grid;justify-items:center;gap:8px;min-width:0}
 .wring{position:relative;display:grid;place-items:center;width:40px;height:40px}
 .wring>svg:first-child{position:absolute;inset:0;transform:rotate(-90deg)}
@@ -494,7 +491,9 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 .wring .v{stroke:var(--c);stroke-linecap:round}
 .wring .ic{width:20px;height:20px}
 .wrings small{font-size:12px;line-height:24px;letter-spacing:0}
-@media (prefers-reduced-motion:no-preference){.enter .wchart i{transform-origin:left;animation:growx .6s cubic-bezier(.2,.8,.3,1) backwards .1s}.enter .wring{animation:pop .35s cubic-bezier(.3,1.4,.5,1) backwards .15s}}
+@media (prefers-reduced-motion:no-preference){.enter .wchart i{transform-origin:left;animation:growx .6s cubic-bezier(.2,.8,.3,1) backwards .1s}.widget:not(.on) .wring .v{stroke-dasharray:0 115}
+.enter .on .wring .v,.play .wring .v{animation:fillring .9s cubic-bezier(.3,.7,.3,1) backwards}}
+@keyframes fillring{from{stroke-dasharray:0 115}}
 .icname{width:min(280px,100%);text-align:center;font-size:20px;font-weight:600;min-height:44px}
 .icohead .muted{text-align:center;max-width:300px}
 .wide.bad{color:var(--bad)}
@@ -759,18 +758,21 @@ let slideM='';
 function budgetSlides(now){
   const first=items.reduce((a,i)=>String(i.date)<a?String(i.date):a,now).slice(0,7),box=el('div',null,'slides');
   if(!/^\d{4}-\d\d$/.test(first)||first>=now)return budgetCard(now);
-  for(let m=first;m<=now;m=addMonths(m,1)){const c=budgetCard(m);c.dataset.m=m;box.append(c)}
-  box.onscroll=()=>{if(!box.clientWidth)return;const c=box.children[Math.round(box.scrollLeft/(box.lastChild.offsetLeft-box.firstChild.offsetLeft)*(box.children.length-1))];if(c)slideM=c.dataset.m===now?'':c.dataset.m};
+  if(slideM&&slideM<first)slideM='';
+  for(let m=first;m<=now;m=addMonths(m,1)){const c=budgetCard(m);c.dataset.m=m;c.classList.toggle('on',m===(slideM||now));box.append(c)}
+  box.onscroll=()=>{if(!box.clientWidth)return;const c=box.children[Math.round(box.scrollLeft/(box.lastChild.offsetLeft-box.firstChild.offsetLeft)*(box.children.length-1))];if(!c||c.classList.contains('on'))return;
+    // The rings of the month that comes into view fill from zero.
+    slideM=c.dataset.m===now?'':c.dataset.m;for(const e of box.children)e.classList.remove('on','play');c.classList.add('on','play')};
   return box;
 }
 function budgetCard(m){
-  const spent=sum(inMonth(m)),limit=fromEur(cfg.budget),c=el('section',null,'card widget'),part=limit?spent/limit:0;
+  const spent=sum(inMonth(m)),limit=fromEur(cfg.budget),c=el('section',null,'card widget on'),part=limit?spent/limit:0;
   c.tabIndex=0;c.setAttribute('aria-label','Місячний бюджет');c.onclick=()=>{month=m;go('bud')};
   add(c,el('div',new Date(m+'-15').toLocaleDateString('uk-UA',{month:'long'})+(m.slice(0,4)===todayStr().slice(0,4)?'':' '+m.slice(0,4)),'wmonth'),el('div',total(spent),'wsum'));
   if(limit){
     const over=spent>limit,chart=el('div',null,'wchart '+heat(part)),fill=el('i');
     // Over the limit the bar starts again and shows the excess.
-    fill.style.width=Math.min(1,over?part-1:part)*100+'%';for(let n=0;n<11;n++)chart.append(el('u',null,n%3===1?'long':''));chart.append(fill);
+    fill.style.width=Math.min(1,over?part-1:part)*100+'%';chart.append(fill);
     add(c,el('div',(over?'Перевитрачено ':'Залишилось ')+total(Math.abs(limit-spent))+' / '+total(limit),'wnote'),chart);
   }else c.append(btn('Встановити бюджет',e=>{e.stopPropagation();budEdit=true;month=m;go('bud')},'wset'));
   // The categories closest to their limits, the most used first.
@@ -1241,7 +1243,7 @@ function moveCat(from,to,remove){
 }
 // Entrance motion runs only when a screen is opened, not on every data update.
 let entering=0;
-function enter(){const v=$('view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');clearTimeout(entering);entering=setTimeout(()=>v.classList.remove('enter'),700)}
+function enter(){const v=$('view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');clearTimeout(entering);entering=setTimeout(()=>v.classList.remove('enter'),1100)}
 function go(id){tab=id;render();$('scroll').scrollTop=0;enter()}
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),lastPill={};
 // The highlight slides from the previous choice to the new one.
@@ -1689,7 +1691,8 @@ async function connect(){
 function watch(){
   status('Підключення…');
   const timer=setTimeout(()=>{if(!(gotItems&&gotCfg))status('Немає звʼязку зі сховищем. Перевірте інтернет')},10000);
-  const done=()=>{if(gotItems&&gotCfg){autoPay();clearTimeout(timer);if($('status').textContent.startsWith('Підключення')||$('status').textContent.startsWith('Немає'))status('')}};
+  let shown=false;
+  const done=()=>{if(gotItems&&gotCfg){if(!shown){shown=true;enter()}autoPay();clearTimeout(timer);if($('status').textContent.startsWith('Підключення')||$('status').textContent.startsWith('Немає'))status('')}};
   const fail=()=>{gotItems=gotCfg=false;status('Помилка звʼязку зі сховищем. Перевірте правила Firestore');render()};
   unsub.push(db.collection('data/users/'+uid).onSnapshot(s=>{
     if(s.metadata?.fromCache&&!gotItems)return;
