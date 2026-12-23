@@ -472,9 +472,9 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 .foot{transition:opacity .2s}
 #sheet.covered .foot{opacity:0;pointer-events:none}
 /* budget widget, from the Figma frame "Widget Container" */
-.widget{--g:#04de70;--fix:#c9c9ce;--track:#f0f0f0;--tick:rgba(0,0,0,.1);padding:18px 16px;border-radius:27px;cursor:pointer}
-:root[data-theme=dark] .widget{--g:#04de70;--fix:#4a4a4d;--track:#292929;--tick:rgba(255,255,255,.12);background:linear-gradient(#1f1f1f,#121212)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .widget{--g:#04de70;--fix:#4a4a4d;--track:#292929;--tick:rgba(255,255,255,.12);background:linear-gradient(#1f1f1f,#121212)}}
+.widget{--g:#04de70;--cut:var(--card);--fix:#c9c9ce;--track:#f0f0f0;--tick:rgba(0,0,0,.1);padding:18px 16px;border-radius:27px;cursor:pointer}
+:root[data-theme=dark] .widget{--g:#04de70;--cut:#191919;--fix:#4a4a4d;--track:#292929;--tick:rgba(255,255,255,.12);background:linear-gradient(#1f1f1f,#121212)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .widget{--g:#04de70;--cut:#191919;--fix:#4a4a4d;--track:#292929;--tick:rgba(255,255,255,.12);background:linear-gradient(#1f1f1f,#121212)}}
 .wmonth{font-size:14px;line-height:17px;font-weight:510;letter-spacing:-.1px}
 .wmonth::first-letter{text-transform:uppercase}
 .wsum{margin-top:3px;font-size:24px;line-height:29px;font-weight:600;letter-spacing:-.3px}
@@ -489,7 +489,7 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 .widget{position:relative}
 .wmust{position:absolute;top:14px;right:12px;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--track);font-size:13px;letter-spacing:0}
 .wmust .ic{width:17px;height:17px}.wmust.in{background:var(--fix)}
-.wmark{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--track)}
+.wmark{position:absolute;top:0;bottom:0;width:3px;background:var(--cut)}
 .wnote{display:flex;justify-content:space-between;gap:8px}.wnote b{font-weight:510;color:var(--ink)}
 .wrings{display:grid;grid-template-columns:repeat(5,1fr);margin:24px 0 -8px}
 .wrings>div{--c:var(--g);display:grid;justify-items:center;gap:4px;min-width:0}
@@ -806,7 +806,7 @@ function budgetCard(m){
     const seg=(cls,from,to)=>{if(to<=from)return;const e=el('i',null,cls);e.style.left=from/all*100+'%';e.style.width=(to-from)/all*100+'%';bars.append(e)};
     seg('wfix',0,base);seg('wfree',base,base+free);chart.append(bars);if(fixed>0)chart.onclick=flip;
     // The mark is the end of the budget when it is passed, otherwise where an even pace would be today.
-    const mark=x=>{const e=el('b',null,'wmark');e.style.left='clamp(1px,'+x*100+'%,calc(100% - 3px))';chart.append(e)};
+    const mark=x=>{const e=el('b',null,'wmark');e.style.left='clamp(1px,'+x*100+'%,calc(100% - 4px))';chart.append(e)};
     if(over)mark((base+limit)/all);else if(m===now.slice(0,7)){const[y,n]=m.split('-').map(Number);mark((base+limit*Number(now.slice(8))/new Date(y,n,0).getDate())/all)}
     const note=el('div',null,'wnote');add(note,el('span',(over?'Перевитрачено ':'Залишилось ')+total(Math.abs(limit-free))+' / '+total(limit)));
     if(!over&&m===now.slice(0,7))add(note,el('b',total(perDay(m))+' на день'));
@@ -1584,6 +1584,10 @@ const lockPage=on=>{$('scroll').style.overflowY=on?'hidden':''};
   const box=$('scroll'),field=e=>e.matches?.('input:not([type=file]),textarea'),coarse=matchMedia('(pointer:coarse)');
   box.addEventListener('focusin',e=>{if(field(e.target)&&coarse.matches)document.body.classList.add('typing')});
   box.addEventListener('focusout',()=>document.body.classList.remove('typing'));
+  // Safari sends no focusout when a redraw removes the focused field, so the bar is also brought back here.
+  const back=()=>{if(document.body.classList.contains('typing')&&!(box.contains(document.activeElement)&&field(document.activeElement)))document.body.classList.remove('typing')};
+  new MutationObserver(back).observe(box,{childList:true,subtree:true});
+  window.visualViewport?.addEventListener('resize',()=>setTimeout(back,50));for(const t of['touchend','scroll'])addEventListener(t,()=>setTimeout(back,50),{passive:true,capture:true});
   box.addEventListener('touchmove',()=>{const a=document.activeElement;if(a&&a.id==='q')a.blur()},{passive:true});
 }
 // Pull the sheet down by its header to close it.
