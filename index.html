@@ -320,7 +320,6 @@ h2{letter-spacing:-.43px;font-weight:590;line-height:22px}
 .amount{justify-content:center;min-height:178px;margin:0}
 #amtBtn{flex:1;text-align:center;font-size:56px;line-height:67px;letter-spacing:0;padding:0}
 #amtBtn::placeholder{color:var(--third)}
-#sheet.kb .amount{min-height:92px}
 #curBtns{display:contents}
 #curMore{position:relative;flex:1;display:grid;place-items:center;min-height:32px;border-radius:1000px}
 #curMore .ic{width:18px;height:18px}
@@ -344,10 +343,8 @@ h2{letter-spacing:-.43px;font-weight:590;line-height:22px}
 .fcard .row,#sugg+.row,#repRow{border-radius:0;margin:0}
 #split{gap:12px}
 #scan{width:44px;min-height:44px;margin:0;display:grid;place-items:center;background:var(--glass);color:var(--vib)}
-#sheet.kb{box-shadow:0 0 0 100vmax var(--bg)}
 #q{min-height:44px;border-radius:999px;padding:0 16px;background:var(--fill)}
 .foot{display:block;padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
-#sheet.kb .foot{padding-bottom:8px}
 .foot .primary{display:block;width:100%;min-height:50px;font-weight:400}
 #del{display:block;width:100%;min-height:44px;margin-top:4px}
 #msg{padding:0 8px 8px;text-align:center;font-size:15px;line-height:20px;color:var(--muted)}
@@ -397,8 +394,6 @@ button:active{transform:scale(.97)}
 .tx:active,.crow:active,.row:active,nav button:active{transform:none}
 #fab{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
 @media (prefers-reduced-motion:no-preference){
-#sheet{animation:up .36s cubic-bezier(.2,.9,.25,1)}
-#sheet.out{animation:down .25s ease-in forwards}
 .enter>*{animation:rise .34s cubic-bezier(.2,.8,.3,1) backwards}
 .enter>:nth-child(2){animation-delay:.04s}.enter>:nth-child(3){animation-delay:.08s}.enter>:nth-child(4){animation-delay:.12s}.enter>:nth-child(n+5){animation-delay:.15s}
 .enter .bar i,.enter .meter i{transform-origin:left;animation:growx .6s cubic-bezier(.2,.8,.3,1) backwards .1s}
@@ -432,6 +427,36 @@ nav.held{transform:scale(1.025)}
 nav .pill{z-index:1;transition:transform .3s cubic-bezier(.3,1.5,.5,1),background .2s,box-shadow .2s}
 nav.held .pill{transform:scale(1.1,1.16);background:var(--gl2);box-shadow:var(--gshade),var(--ginner),inset 0 0 0 1px var(--rimhi)}
 @media (prefers-reduced-transparency:reduce){nav,.round,#scan{background:var(--card)}#fab{background:var(--tint)}#lens{display:none}}
+/* The glass recipe of the iOS 27 kit (frost 6, refraction 70, depth 30), its blend modes worked out as plain colours */
+:root,:root[data-theme=light]{--gl:rgba(241,241,241,.55);--gl2:rgba(241,241,241,.55);--gsel:rgba(0,0,0,.075);--rimhi:rgba(255,255,255,.95);--rimlo:rgba(255,255,255,.7);--gshade:0 0 0 .5px rgba(0,0,0,.1),0 8px 15px rgba(0,0,0,.03);--ginner:inset 0 13px 13px -13px rgba(0,0,0,.14),inset 0 -3px 5px -3px rgba(255,255,255,.9)}
+:root[data-theme=dark]{--gl:rgba(110,110,114,.24);--gl2:rgba(110,110,114,.24);--gsel:rgba(255,255,255,.12);--rimhi:rgba(255,255,255,.3);--rimlo:rgba(255,255,255,.1);--gshade:0 0 0 .5px rgba(0,0,0,.35),0 8px 15px rgba(0,0,0,.06);--ginner:inset 0 13px 13px -13px rgba(0,0,0,.3),inset 0 -3px 5px -3px rgba(255,255,255,.14)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--gl:rgba(110,110,114,.24);--gl2:rgba(110,110,114,.24);--gsel:rgba(255,255,255,.12);--rimhi:rgba(255,255,255,.3);--rimlo:rgba(255,255,255,.1);--gshade:0 0 0 .5px rgba(0,0,0,.35),0 8px 15px rgba(0,0,0,.06);--ginner:inset 0 13px 13px -13px rgba(0,0,0,.3),inset 0 -3px 5px -3px rgba(255,255,255,.14)}}
+nav,.round,#scan,#fab{background:var(--gl);box-shadow:var(--gshade),var(--ginner);-webkit-backdrop-filter:blur(6px) saturate(160%);backdrop-filter:blur(6px) saturate(160%)}
+#fab{color:var(--vib)}
+nav::after,.round::after,#fab::after{padding:.7px;background:linear-gradient(180deg,var(--rimhi),var(--rimlo) 50%,var(--rimhi))}
+nav .pill{background:var(--gsel)}
+nav svg{fill:currentColor;stroke:none}
+@media (prefers-reduced-transparency:reduce){nav,.round,#scan,#fab{background:var(--card)}}
+/* bottom sheet, large detent: top radius 38, grabber 60 x 4, toolbar 16 from the top */
+#dim{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .3s}
+#dim.on{opacity:1;pointer-events:auto}
+:root[data-theme=dark] #dim{background:rgba(0,0,0,.48)}
+:root[data-theme=dark] #sheet{--bg:#1c1c1e;--card:#2c2c2e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #dim{background:rgba(0,0,0,.48)}:root:not([data-theme=light]) #sheet{--bg:#1c1c1e;--card:#2c2c2e}}
+#sheet{top:calc(env(safe-area-inset-top) + 10px);left:0;right:0;bottom:0;height:auto;max-width:560px;margin:0 auto;padding-top:0;border-radius:38px 38px 0 0;overflow:hidden;background:var(--bg);animation:none}
+#sheet.in{animation:up .42s cubic-bezier(.2,.9,.25,1)}
+#sheet.out{animation:down .28s cubic-bezier(.4,0,.8,.6) forwards}
+@keyframes down{from{transform:translateY(var(--y,0))}to{transform:translateY(105%)}}
+@media (prefers-reduced-motion:reduce){#sheet.in,#sheet.out{animation:none}}
+.head{position:relative;flex:none;min-height:70px;padding:16px 16px 10px;touch-action:none}
+.head::before{content:'';position:absolute;top:6px;left:50%;width:60px;height:4px;margin-left:-30px;border-radius:4px;background:var(--third)}
+.head::after{display:none}
+.amount{min-height:150px}
+#body{overscroll-behavior:contain}
+#sheet.kb #body{padding-bottom:var(--kb)}
+#quick{position:absolute;right:16px;bottom:calc(var(--kb,0px) + 12px);z-index:3;display:none;width:50px!important;height:50px;margin:0!important;place-items:center;border-radius:50%;background:var(--tint);color:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 8px 15px rgba(0,0,0,.12),inset 0 1px 1px rgba(255,255,255,.4)}
+#sheet.kb #quick{display:grid;animation:pop .25s cubic-bezier(.3,1.5,.5,1)}
+#quick svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -442,7 +467,8 @@ nav.held .pill{transform:scale(1.1,1.16);background:var(--gl2);box-shadow:var(--
 <button id="fab" aria-label="Додати витрату" data-ic="Плюс"></button>
 <nav id="nav"><div id="lens" aria-hidden="true"></div></nav>
 
-<div id="sheet" hidden>
+<div id="dim"></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
   <div class="head"><button type="button" class="round" id="scan" aria-label="Сканувати чек" data-ic="Камера"></button><b id="sheetTitle">Витрата</b><button class="round" id="close" aria-label="Закрити" data-ic="Закрити"></button></div>
   <div id="body">
     <input id="shot" type="file" accept="image/*" hidden>
@@ -463,6 +489,7 @@ nav.held .pill{transform:scale(1.1,1.16);background:var(--gl2);box-shadow:var(--
       <div id="sugg" class="sugg" hidden></div>
     </div>
   </div>
+  <button type="button" id="quick" aria-label="Зберегти"><svg viewBox="0 0 24 24"><path d="M5 12.8 10 17.8 19.5 7"/></svg></button>
   <div class="foot"><div id="msg" role="status" hidden></div><button class="primary" id="save">Зберегти</button><button id="del" hidden>Видалити</button></div>
 </div>
 <script src="config.js"></script>
@@ -619,7 +646,7 @@ const OLD_WALLET={'Наличные':'Cash','Карта':'Card','Банк':'Bank
 const COLORS=['#3f59b0','#559cb3','#5cb07d','#8db34c','#bac873','#e0c662','#f0bd55','#e09479','#ea7065','#e84c60','#a48d86','#7d68b8','#c06aa8','#8f9aa6'];
 const DEFAULT={base:'EUR',rules:'',recurring:[],icons:{},lang:'uk',theme:'',defWallet:'',defCur:'',recent:5,cents:false,hide:false,budget:0,limits:{},cats:[],rates:{USD:1.07,UAH:48.6},wallets:[{id:'cash',name:'Cash'},{id:'card',name:'Card'},{id:'bank',name:'Bank'}]};
 const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
-const TABS=[['dash',svg('<path d="'+SOLAR['Дашборд']+'"/>'),'Дашборд'],['rep',svg('<path d="'+SOLAR['Звіти']+'"/>'),'Звіти'],['set',svg('<path d="'+SOLAR['Параметри']+'"/>'),'Параметри']];
+const TABS=[['dash',svg('<path d="M2 6.5C2 4.38 2 3.32 2.66 2.66C3.32 2 4.38 2 6.5 2C8.62 2 9.68 2 10.34 2.66C11 3.32 11 4.38 11 6.5C11 8.62 11 9.68 10.34 10.34C9.68 11 8.62 11 6.5 11C4.38 11 3.32 11 2.66 10.34C2 9.68 2 8.62 2 6.5ZM13 17.5C13 15.38 13 14.32 13.66 13.66C14.32 13 15.38 13 17.5 13C19.62 13 20.68 13 21.34 13.66C22 14.32 22 15.38 22 17.5C22 19.62 22 20.68 21.34 21.34C20.68 22 19.62 22 17.5 22C15.38 22 14.32 22 13.66 21.34C13 20.68 13 19.62 13 17.5ZM2 17.5C2 15.38 2 14.32 2.66 13.66C3.32 13 4.38 13 6.5 13C8.62 13 9.68 13 10.34 13.66C11 14.32 11 15.38 11 17.5C11 19.62 11 20.68 10.34 21.34C9.68 22 8.62 22 6.5 22C4.38 22 3.32 22 2.66 21.34C2 20.68 2 19.62 2 17.5ZM13 6.5C13 4.38 13 3.32 13.66 2.66C14.32 2 15.38 2 17.5 2C19.62 2 20.68 2 21.34 2.66C22 3.32 22 4.38 22 6.5C22 8.62 22 9.68 21.34 10.34C20.68 11 19.62 11 17.5 11C15.38 11 14.32 11 13.66 10.34C13 9.68 13 8.62 13 6.5Z"/>'),'Дашборд'],['rep',svg('<path d="M6.22 4.6C6.67 4.3 7.13 4.05 7.62 3.83C8.99 3.22 9.67 2.91 10.59 3.5C11.5 4.09 11.5 5.06 11.5 7V8.5C11.5 10.39 11.5 11.33 12.09 11.91C12.67 12.5 13.61 12.5 15.5 12.5H17C18.94 12.5 19.91 12.5 20.5 13.41C21.09 14.33 20.78 15.01 20.17 16.38C19.95 16.87 19.7 17.33 19.4 17.78C18.36 19.34 16.87 20.56 15.14 21.28C13.4 22 11.49 22.18 9.65 21.82C7.8 21.45 6.11 20.55 4.78 19.22C3.45 17.89 2.55 16.2 2.18 14.35C1.82 12.51 2 10.6 2.72 8.86C3.44 7.13 4.66 5.64 6.22 4.6ZM21.45 7.07C20.63 5.01 18.99 3.37 16.93 2.55C15.39 1.95 14 3.34 14 5V9C14 9.55 14.45 10 15 10H19C20.66 10 22.05 8.61 21.45 7.07Z"/>'),'Звіти'],['set',svg('<path d="M9.25 14C10.91 14 12.25 15.34 12.25 17C12.25 18.66 10.91 20 9.25 20C7.59 20 6.25 18.66 6.25 17C6.25 15.34 7.59 14 9.25 14ZM14.25 4C12.59 4 11.25 5.34 11.25 7C11.25 8.66 12.59 10 14.25 10C15.91 10 17.25 8.66 17.25 7C17.25 5.34 15.91 4 14.25 4ZM8.75 6.21C9.16 6.21 9.5 6.54 9.5 6.96C9.5 7.37 9.16 7.71 8.75 7.71L1.75 7.71C1.34 7.71 1 7.37 1 6.96C1 6.54 1.34 6.21 1.75 6.21H8.75ZM14.75 16.21C14.34 16.21 14 16.54 14 16.96C14 17.37 14.34 17.71 14.75 17.71H21.75C22.16 17.71 22.5 17.37 22.5 16.96C22.5 16.54 22.16 16.21 21.75 16.21H14.75ZM1 16.96C1 16.54 1.34 16.21 1.75 16.21H3.75C4.16 16.21 4.5 16.54 4.5 16.96C4.5 17.37 4.16 17.71 3.75 17.71H1.75C1.34 17.71 1 17.37 1 16.96ZM21.75 6.21C22.16 6.21 22.5 6.54 22.5 6.96C22.5 7.37 22.16 7.71 21.75 7.71L19.75 7.71C19.34 7.71 19 7.37 19 6.96C19 6.54 19.34 6.21 19.75 6.21H21.75Z"/>'),'Параметри']];
 const OLD_CACHE='fin-tracker-cache-v1';
 let cfg=structuredClone(DEFAULT),items=[],db,uid,gotItems=false,gotCfg=false,tab='dash';
 const fx={};let authState=null,signIn=()=>{},signOutNow=()=>{},unsub=[],backup=()=>{};
@@ -1339,17 +1366,50 @@ function openSheet(it,saved){
   for(const k of['date','code'])$(k).value=draft[k];
   draft.text=$('desc').value=draft.memo?draft.desc+'\n'+draft.memo:draft.desc;
   $('del').hidden=!draft.orig;$('del').textContent='Видалити';$('del').dataset.sure='';
-  $('save').disabled=busy;clearTimeout(closing);$('sheet').className='';$('sheet').hidden=false;document.body.style.overflow='hidden';
+  $('save').disabled=busy;clearTimeout(closing);$('sheet').className='';$('sheet').style.cssText='';$('sheet').hidden=false;lockPage(true);$('dim').className='on';
   $('sugg').hidden=true;say('');fitText();$('body').scrollTop=0;$('repeat').value='';$('repRow').hidden=false;$('scan').hidden=!!draft.orig;
   renderParts();showRate();fitText();
-  if(!draft.orig)$('amtBtn').focus();
+  // Focus first, while the sheet stands at its final place: then the keyboard opens at once and the page does not jump.
+  if(!draft.orig)$('amtBtn').focus({preventScroll:true});
+  requestAnimationFrame(()=>$('sheet').classList.add('in'));
 }
-// Keeps "Зберегти" above the keyboard.
-function fitSheet(){
-  const v=window.visualViewport,e=$('sheet');if(!v)return;const kb=!e.hidden&&innerHeight-v.height>120;
-  e.classList.toggle('kb',kb);e.style.top=kb?v.offsetTop+'px':'';e.style.height=kb?v.height+'px':'';e.style.bottom=kb?'auto':'';
+// The keyboard lies over the sheet and moves nothing. Its height is only used for the round save
+// button above it and for room to scroll to the lower fields.
+let kbHeight=336;try{kbHeight=+localStorage.kb||336}catch(e){}
+const typing=e=>e?.matches?.('#sheet textarea,#sheet input:not([type=date]):not([type=file])');
+function keyboard(){
+  const v=window.visualViewport,e=$('sheet'),h=v?Math.round(innerHeight-v.height):0;if(e.hidden)return;
+  if(h>120&&h!==kbHeight){kbHeight=h;try{localStorage.kb=h}catch(x){}}
+  e.style.setProperty('--kb',kbHeight+'px');e.classList.toggle('kb',h>120);
 }
-window.visualViewport?.addEventListener('resize',fitSheet);window.visualViewport?.addEventListener('scroll',fitSheet);
+window.visualViewport?.addEventListener('resize',keyboard);
+// Brings a covered field into the visible part before the phone tries to shift the whole page.
+$('sheet').addEventListener('focusin',e=>{
+  if(!typing(e.target)||e.target===$('amtBtn')||!matchMedia('(pointer:coarse)').matches)return;
+  const b=$('body');$('sheet').style.setProperty('--kb',kbHeight+'px');$('sheet').classList.add('kb');
+  const low=e.target.getBoundingClientRect().bottom-(innerHeight-kbHeight-84);if(low>0)b.scrollTop+=low;
+});
+$('sheet').addEventListener('focusout',()=>setTimeout(()=>{if(!typing(document.activeElement))$('sheet').classList.remove('kb')},60));
+$('quick').onclick=()=>$('save').click();
+// The page behind stays still while the sheet is open.
+let lockedAt=null;
+function lockPage(on){
+  const b=document.body.style;if(on===(lockedAt!=null))return;
+  if(on){lockedAt=scrollY;b.position='fixed';b.top=-lockedAt+'px';b.width='100%';b.overflow='hidden'}
+  else{b.position=b.top=b.width=b.overflow='';const y=lockedAt;lockedAt=null;scrollTo(0,y)}
+}
+// Pull the sheet down by its header to close it.
+{
+  const h=document.querySelector('.head'),e=$('sheet');let y0=null,t0=0,y=0;
+  h.addEventListener('pointerdown',v=>{if(v.target.closest('button'))return;y0=v.clientY;t0=performance.now();y=0;h.setPointerCapture(v.pointerId);e.classList.remove('in')});
+  h.addEventListener('pointermove',v=>{if(y0==null)return;y=Math.max(0,v.clientY-y0);e.style.transform='translateY('+y+'px)'});
+  const end=()=>{if(y0==null)return;y0=null;
+    if(y>140||y>30&&y/(performance.now()-t0)>.6){e.style.setProperty('--y',y+'px');e.style.transform='';closeSheet()}
+    else{e.style.transform='';if(y&&!calm.matches)e.animate([{transform:'translateY('+y+'px)'},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1)'})}};
+  h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
+}
+// A tap outside closes the sheet unless something is already typed.
+$('dim').onclick=()=>{if(draft&&(draft.expr&&!draft.orig||$('desc').value!==(draft.text||'')))shake($('body'));else closeSheet()};
 // ----- Liquid Glass -----
 // Safari cannot bend the backdrop, so the rim shows a live copy of the page instead, squeezed more
 // towards the edge like in a thick lens. Only transforms and masks: the GPU does the work.
@@ -1400,8 +1460,8 @@ addEventListener('resize',soonLens);
 }
 let closing=0;
 function closeSheet(){
-  const e=$('sheet');draft=null;delete lastPill.cur;document.activeElement?.blur();document.body.style.overflow='';
-  e.classList.add('out');clearTimeout(closing);closing=setTimeout(()=>{e.hidden=true;e.className=''},calm.matches?0:240);
+  const e=$('sheet');draft=null;delete lastPill.cur;document.activeElement?.blur();lockPage(false);$('dim').className='';
+  e.classList.remove('in','kb');e.classList.add('out');clearTimeout(closing);closing=setTimeout(()=>{e.hidden=true;e.className='';e.style.cssText=''},calm.matches?0:270);
 }
 for(const e of document.querySelectorAll('[data-ic]'))e.prepend(ic(e.dataset.ic));
 $('fab').onclick=()=>openSheet();
