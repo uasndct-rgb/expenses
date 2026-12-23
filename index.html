@@ -491,9 +491,10 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
     <div class="amount"><input id="amtBtn" inputmode="decimal" placeholder="0" autocomplete="off" maxlength="24" aria-label="Сума"><label id="rateRow" hidden>1 EUR = <input id="rate" type="number" step="any" min="0" inputmode="decimal" aria-label="Курс за 1 EUR"><span id="rateLabel"></span></label></div>
     <div class="seg" id="curSeg"><span id="curBtns"></span><label id="curMore"><i data-ic="Плюс"></i><select id="curSel" aria-label="Валюта"></select></label></div>
     <div class="fcard" id="codeRow" hidden><div class="field"><span>Код валюти</span><input id="code" maxlength="3" placeholder="PLN"></div></div>
-    <div class="fcard">
-      <div class="row"><div class="ico" data-ic="Календар"></div><label>Дата<input id="date" type="date"></label></div>
-      <div class="row" id="repRow"><div class="ico" data-ic="Повтор"></div><label>Повторювати<select id="repeat"><option value="">Не повторювати</option><option value="1">Щомісяця</option><option value="12">Щороку</option></select></label></div>
+    <div class="fcard" id="dateCard">
+      <div class="row"><div class="ico" data-ic="Календар"></div><label><span id="dateName">Дата</span><input id="date" type="date"></label></div>
+      <div class="row rule"><div class="ico" data-ic="Повтор"></div><label>Повторювати<select id="repeat"><option value="1">Щомісяця</option><option value="12">Щороку</option></select></label></div>
+      <div class="row rule"><div class="ico" data-ic="Імпорт"></div><label>У цей день<select id="auto"><option value="">Нагадати</option><option value="1">Додати самому</option></select></label></div>
     </div>
     <div class="fcard">
       <div class="row"><div class="ico" id="catIco"></div><label>Категорія<select id="cat"></select></label></div>
@@ -972,16 +973,14 @@ const VIEWS={
   },
   reg(){
     const top=el('div',null,'spread topbar');add(top,btn('‹',()=>go('set'),'round'),el('span','Нагадування зʼявляється на Дашборді','muted'));
-    const out=[top];
-    for(const r of cfg.recurring||[]){
-      const c=card(r.name),mode=el('select');mode.setAttribute('aria-label','Режим '+r.name);options(mode,[['','Нагадувати'],['1','Додавати автоматично']],r.auto?'1':'');
-      mode.onchange=()=>{r.auto=!!mode.value;saveCfg();autoPay();render()};
-      const f=el('div',null,'field');add(f,el('span','Коли настане дата'),mode);
-      add(c,el('div',money(r.amount,r.cur)+' · '+(r.every===12?'щороку':'щомісяця')+' · наступний '+r.next.split('-').reverse().join('.'),'muted'),f,
-        btn('Видалити',()=>{cfg.recurring=cfg.recurring.filter(x=>x.id!==r.id);saveCfg();render()},'muted'));
-      out.push(c);
+    const out=[top],l=el('div',null,'card catlist'),rules=[...(cfg.recurring||[])].sort((a,b)=>a.next.localeCompare(b.next));
+    for(const r of rules){
+      const b=btn(null,()=>openSheet(null,null,r),'tx'),info=el('div',null,'info'),amt=el('div',money(r.amount,r.cur),'amt');
+      add(info,el('div',r.name),el('small',(r.every===12?'Щороку':'Щомісяця')+(r.auto?' · додається сам':' · нагадування')));
+      amt.append(el('small',r.next.split('-').reverse().join('.')));l.append(add(b,el('div',icon(r.cat),'ico'),info,amt));
     }
-    if(out.length===1)out.push(add(card(),el('div','Поки порожньо. Додаючи витрату, виберіть «Повторювати».','muted')));
+    if(rules.length)out.push(l);else out.push(add(card(),el('div','Оренда, підписки, звʼязок: додайте платіж, і застосунок нагадає про нього або додасть сам.','muted')));
+    const plus=btn('Додати платіж',()=>openSheet(null,null,{}),'wide');plus.disabled=!ready();out.push(plus);
     return out;
   },
   set(){
@@ -1246,7 +1245,7 @@ function fillReceipt(x){
   if(!amount)throw new Error('на фото не знайдено суму');
   draft.expr=String(amount).replace('.',',');
   if(/^[A-Z]{3}$/.test(cur)){draft.cur=cur;if(![...$('curSel').options].some(o=>o.value===cur))$('curSel').add(new Option(cur,cur),0);$('curSel').value=cur}
-  if(/^\d{4}-\d\d-\d\d$/.test(x.date)&&x.date<=todayStr()&&x.date>='2020')$('date').value=x.date;
+  if(/^\d{4}-\d\d-\d\d$/.test(x.date)&&x.date<=todayStr()&&x.date>='2020'){$('date').value=x.date;$('dateCard').hidden=x.date===todayStr()}
   if(x.store){$('desc').value=[String(x.store).slice(0,80),...$('desc').value.split('\n').slice(1)].join('\n');fitText()}
   const main=receiptCat(x.category);$('cat').value=main;$('catIco').replaceChildren(icon(main));draft.catTouched=true;
   showRate();
@@ -1357,8 +1356,9 @@ function setRate(v){draft.full=v||0;draft.shown=$('rate').value=v?String(Number(
 const fitRate=()=>{$('rate').style.width=Math.max(2,$('rate').value.length)+.6+'ch'};
 async function showRate(){
   const d=draft,cur=curCode(),date=$('date').value||todayStr();
-  $('codeRow').hidden=d.cur!=='*';$('rateRow').hidden=!cur||cur==='EUR';showAmount();showCurs();
-  if(!cur||cur==='EUR')return;
+  $('codeRow').hidden=d.cur!=='*';$('rateRow').hidden=!cur||cur==='EUR'||!!d.rule;showAmount();showCurs();
+  // A regular payment takes its rate on the day it is added.
+  if(!cur||cur==='EUR'||d.rule)return;
   const label=t=>$('rateLabel').textContent=cur+(t?' · '+t:'');
   const old=d.orig&&d.orig.cur===cur&&d.orig.date===date&&d.orig.r;
   if(old){setRate(old);d.manual=true;return label('збережений курс')}
@@ -1374,22 +1374,33 @@ function renderParts(){
     i.type='number';i.inputMode='decimal';i.min=0;i.step='any';i.placeholder='Сума';i.value=p.amount||'';i.oninput=()=>p.amount=parseFloat(i.value)||0;
     add(f,s,i,btn('✕',()=>{draft.parts.splice(n,1);renderParts()},'muted'));return f}));
 }
-function openSheet(it,saved){
+// The sheet serves a new expense, a saved one (it) and a regular payment (rule, {} for a new one).
+function openSheet(it,saved,rule){
   if(!ready())return;
   const last=items.length?items.reduce((a,b)=>String(b.id)>String(a.id)?b:a).cur:'EUR';
   draft=saved||{orig:it||null,expr:it?String(it.amount).replace('.',','):'',cur:it?it.cur:cfg.defCur||last,parts:it&&it.parts?structuredClone(it.parts):[],manual:false,
     catTouched:!!it,desc:it?.note||'',memo:it?.memo||'',date:it?.date||todayStr(),cat:it?.cat||'Other',code:''};
-  $('sheetTitle').textContent=draft.orig?'Редагування':'Витрата';
+  if(rule){
+    const x=rule.id?rule:null;draft.rule=rule;
+    if(x)Object.assign(draft,{expr:String(x.amount).replace('.',','),cur:x.cur,cat:x.cat,desc:x.name===x.cat?'':x.name,parts:structuredClone(x.parts||[]),catTouched:true});
+    draft.date=x?.next||todayStr();$('repeat').value=x?.every===12?'12':'1';$('auto').value=x?.auto?'1':'';
+  }
+  draft.expr0=draft.expr;
+  // A new expense is for today: the date row appears when editing, or when a receipt carries another day.
+  $('dateCard').hidden=!draft.orig&&!rule;$('dateName').textContent=rule?(rule.id?'Наступний':'Перший платіж'):'Дата';
+  for(const e of document.querySelectorAll('.row.rule'))e.hidden=!rule;
+  $('desc').placeholder=rule?'Назва платежу':'Додати опис';
+  $('sheetTitle').textContent=rule?'Регулярний платіж':draft.orig?'Редагування':'Витрата';
   options($('curSel'),[...new Set([...currencies(),draft.cur==='*'?'EUR':draft.cur])].map(c=>[c,c]).concat([['*','Інша…']]),draft.cur);
   options($('cat'),cats().map(c=>[c,c]),draft.cat);$('catIco').replaceChildren(icon(draft.cat));
   for(const k of['date','code'])$(k).value=draft[k];
   draft.text=$('desc').value=draft.memo?draft.desc+'\n'+draft.memo:draft.desc;
-  $('del').hidden=!draft.orig;$('del').textContent='Видалити';$('del').dataset.sure='';
+  $('del').hidden=!draft.orig&&!rule?.id;$('del').textContent='Видалити';$('del').dataset.sure='';
   $('save').disabled=busy;clearTimeout(closing);$('sheet').className='';$('sheet').style.cssText='';$('sheet').hidden=false;lockPage(true);$('dim').className='on';
-  $('sugg').hidden=true;say('');fitText();$('body').scrollTop=0;$('repeat').value='';$('repRow').hidden=false;$('scan').hidden=!!draft.orig;
+  $('sugg').hidden=true;say('');fitText();$('body').scrollTop=0;$('scan').hidden=!!draft.orig||!!rule;
   renderParts();showRate();fitText();
   // Focus first, while the sheet stands at its final place: then the keyboard opens at once and the page does not jump.
-  if(!draft.orig)$('amtBtn').focus({preventScroll:true});
+  if(!draft.orig&&!rule?.id)$('amtBtn').focus({preventScroll:true});
   requestAnimationFrame(()=>$('sheet').classList.add('in'));
 }
 // The keyboard lies over the sheet and moves nothing. Its height is only used for
@@ -1428,7 +1439,7 @@ const lockPage=on=>{$('scroll').style.overflowY=on?'hidden':''};
   h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
 }
 // A tap outside closes the sheet unless something is already typed.
-$('dim').onclick=()=>{if(draft&&(draft.expr&&!draft.orig||$('desc').value!==(draft.text||'')))shake($('body'));else closeSheet()};
+$('dim').onclick=()=>{if(draft&&(draft.expr!==draft.expr0||$('desc').value!==(draft.text||'')))shake($('body'));else closeSheet()};
 // ----- tab bar -----
 // Hold the bar and slide: the highlight lifts and follows the finger, like on the iPhone.
 {
@@ -1475,6 +1486,15 @@ $('save').onclick=async()=>{
   if(!cur)return warn('Введіть код валюти: 3 латинські літери');
   const parts=d.parts.filter(p=>p.amount>0).map(p=>({cat:p.cat,amount:p.amount}));
   if(parts.reduce((s,p)=>s+p.amount,0)>=amount)return warn('Сума частин має бути меншою за загальну');
+  if(d.rule){
+    const known=cfg.recurring?.find(x=>x.id===d.rule.id);
+    if(date<todayStr()&&date!==known?.next)return warn('Виберіть сьогоднішню або пізнішу дату');
+    const cat=$('cat').value,x=known||{id:newId()};
+    // An untouched date keeps the original day, so a payment of the 31st does not slip to the 28th.
+    Object.assign(x,{name:texts(d).note.slice(0,80)||cat,amount,cur,cat,parts,every:Number($('repeat').value),auto:!!$('auto').value,day:date===known?.next?known.day:Number(date.slice(8)),next:date});
+    if(!known)cfg.recurring=[...(cfg.recurring||[]),x];
+    saveCfg();closeSheet();render();autoPay();return status('Збережено');
+  }
   const typed=$('rate').value===d.shown?d.full:parseFloat($('rate').value);
   const item={type:'exp',amount,cur,date,wallet:d.orig?.wallet||'',cat:$('cat').value,...texts(d),parts};
   const same=d.orig&&d.orig.cur===cur&&d.orig.date===date;
@@ -1488,9 +1508,6 @@ $('save').onclick=async()=>{
   const id=d.orig?d.orig.id:newId();
   try{
     await db.doc('data/users/'+uid+'/'+id).set(item);
-    const every=Number($('repeat').value);
-    if(every){const rule={id:newId(),name:item.note||item.cat,amount,cur,cat:item.cat,parts,every,day:Number(date.slice(8)),auto:false};
-      rule.next=later(date,every,rule.day);cfg.recurring=[...(cfg.recurring||[]),rule]}
     // Only network rates are remembered for later.
     if(q){cfg.rates.USD=q.usd;if(cur!=='EUR')cfg.rates[cur]=q.cur}saveCfg();
     busy=false;flash=id;if(draft===d)closeSheet();month=date.slice(0,7);render();
@@ -1501,6 +1518,7 @@ $('save').onclick=async()=>{
 $('del').onclick=async()=>{
   const b=$('del'),d=draft;if(!ready())return;
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно видалити?';return}
+  if(d.rule){cfg.recurring=cfg.recurring.filter(x=>x.id!==d.rule.id);saveCfg();closeSheet();return render()}
   try{await db.doc('data/users/'+uid+'/'+d.orig.id).delete();closeSheet();backup(false)}catch(e){status('Не вдалося видалити')}
 };
 
