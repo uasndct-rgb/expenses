@@ -461,13 +461,23 @@ nav svg{fill:currentColor;stroke:none}
 #date{position:relative;-webkit-appearance:none;appearance:none;min-width:0;min-height:44px;padding:0 20px 0 0;border-radius:0;background:var(--ud) right center no-repeat;color:var(--muted);text-align:right;letter-spacing:-.43px}
 #date::-webkit-date-and-time-value{margin:0;text-align:right}
 #date::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0}
+/* inner scrolling, icon-only bar */
+html,body{height:100%;overflow:hidden}
+#scroll{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+nav button{display:grid;place-items:center;padding:0}
+nav .ic{width:28px;height:28px;margin:0;fill:none;stroke:currentColor}
+nav .ic.full{fill:currentColor;stroke:none}
+nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
+.typing nav,.typing #fab{transform:translateY(90px);opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
+<div id="scroll">
 <div id="top"></div>
 <header><b id="title">Дашборд</b></header>
 <div id="status">Підключення…</div>
 <main id="view"></main>
+</div>
 <button id="fab" aria-label="Додати витрату" data-ic="Плюс"></button>
 <nav id="nav"></nav>
 
@@ -650,7 +660,7 @@ const OLD_WALLET={'Наличные':'Cash','Карта':'Card','Банк':'Bank
 const COLORS=['#3f59b0','#559cb3','#5cb07d','#8db34c','#bac873','#e0c662','#f0bd55','#e09479','#ea7065','#e84c60','#a48d86','#7d68b8','#c06aa8','#8f9aa6'];
 const DEFAULT={base:'EUR',rules:'',recurring:[],icons:{},lang:'uk',theme:'',defWallet:'',defCur:'',recent:5,cents:false,hide:false,budget:0,limits:{},cats:[],rates:{USD:1.07,UAH:48.6},wallets:[{id:'cash',name:'Cash'},{id:'card',name:'Card'},{id:'bank',name:'Bank'}]};
 const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
-const TABS=[['dash',svg('<path d="M2 6.5C2 4.38 2 3.32 2.66 2.66C3.32 2 4.38 2 6.5 2C8.62 2 9.68 2 10.34 2.66C11 3.32 11 4.38 11 6.5C11 8.62 11 9.68 10.34 10.34C9.68 11 8.62 11 6.5 11C4.38 11 3.32 11 2.66 10.34C2 9.68 2 8.62 2 6.5ZM13 17.5C13 15.38 13 14.32 13.66 13.66C14.32 13 15.38 13 17.5 13C19.62 13 20.68 13 21.34 13.66C22 14.32 22 15.38 22 17.5C22 19.62 22 20.68 21.34 21.34C20.68 22 19.62 22 17.5 22C15.38 22 14.32 22 13.66 21.34C13 20.68 13 19.62 13 17.5ZM2 17.5C2 15.38 2 14.32 2.66 13.66C3.32 13 4.38 13 6.5 13C8.62 13 9.68 13 10.34 13.66C11 14.32 11 15.38 11 17.5C11 19.62 11 20.68 10.34 21.34C9.68 22 8.62 22 6.5 22C4.38 22 3.32 22 2.66 21.34C2 20.68 2 19.62 2 17.5ZM13 6.5C13 4.38 13 3.32 13.66 2.66C14.32 2 15.38 2 17.5 2C19.62 2 20.68 2 21.34 2.66C22 3.32 22 4.38 22 6.5C22 8.62 22 9.68 21.34 10.34C20.68 11 19.62 11 17.5 11C15.38 11 14.32 11 13.66 10.34C13 9.68 13 8.62 13 6.5Z"/>'),'Дашборд'],['rep',svg('<path d="M6.22 4.6C6.67 4.3 7.13 4.05 7.62 3.83C8.99 3.22 9.67 2.91 10.59 3.5C11.5 4.09 11.5 5.06 11.5 7V8.5C11.5 10.39 11.5 11.33 12.09 11.91C12.67 12.5 13.61 12.5 15.5 12.5H17C18.94 12.5 19.91 12.5 20.5 13.41C21.09 14.33 20.78 15.01 20.17 16.38C19.95 16.87 19.7 17.33 19.4 17.78C18.36 19.34 16.87 20.56 15.14 21.28C13.4 22 11.49 22.18 9.65 21.82C7.8 21.45 6.11 20.55 4.78 19.22C3.45 17.89 2.55 16.2 2.18 14.35C1.82 12.51 2 10.6 2.72 8.86C3.44 7.13 4.66 5.64 6.22 4.6ZM21.45 7.07C20.63 5.01 18.99 3.37 16.93 2.55C15.39 1.95 14 3.34 14 5V9C14 9.55 14.45 10 15 10H19C20.66 10 22.05 8.61 21.45 7.07Z"/>'),'Звіти'],['set',svg('<path d="M9.25 14C10.91 14 12.25 15.34 12.25 17C12.25 18.66 10.91 20 9.25 20C7.59 20 6.25 18.66 6.25 17C6.25 15.34 7.59 14 9.25 14ZM14.25 4C12.59 4 11.25 5.34 11.25 7C11.25 8.66 12.59 10 14.25 10C15.91 10 17.25 8.66 17.25 7C17.25 5.34 15.91 4 14.25 4ZM8.75 6.21C9.16 6.21 9.5 6.54 9.5 6.96C9.5 7.37 9.16 7.71 8.75 7.71L1.75 7.71C1.34 7.71 1 7.37 1 6.96C1 6.54 1.34 6.21 1.75 6.21H8.75ZM14.75 16.21C14.34 16.21 14 16.54 14 16.96C14 17.37 14.34 17.71 14.75 17.71H21.75C22.16 17.71 22.5 17.37 22.5 16.96C22.5 16.54 22.16 16.21 21.75 16.21H14.75ZM1 16.96C1 16.54 1.34 16.21 1.75 16.21H3.75C4.16 16.21 4.5 16.54 4.5 16.96C4.5 17.37 4.16 17.71 3.75 17.71H1.75C1.34 17.71 1 17.37 1 16.96ZM21.75 6.21C22.16 6.21 22.5 6.54 22.5 6.96C22.5 7.37 22.16 7.71 21.75 7.71L19.75 7.71C19.34 7.71 19 7.37 19 6.96C19 6.54 19.34 6.21 19.75 6.21H21.75Z"/>'),'Параметри']];
+const TABS=[['dash','Дашборд'],['rep','Звіти'],['set','Параметри']];
 const OLD_CACHE='fin-tracker-cache-v1';
 let cfg=structuredClone(DEFAULT),items=[],db,uid,gotItems=false,gotCfg=false,tab='dash';
 const fx={};let authState=null,signIn=()=>{},signOutNow=()=>{},unsub=[],backup=()=>{};
@@ -672,11 +682,14 @@ const inMonth=m=>items.filter(i=>String(i.date).startsWith(m));
 const partsOf=i=>{const p=Array.isArray(i.parts)?i.parts:[];const rest=i.amount-p.reduce((s,x)=>s+x.amount,0);return[{cat:i.cat,amount:rest},...p]};
 function byCat(list){const m={};for(const i of list)for(const p of partsOf(i))m[p.cat]=(m[p.cat]||0)+inBase(i,p.amount);return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 const cats=()=>[...new Set([...Object.keys(ICONS),...cfg.cats,...items.flatMap(i=>partsOf(i).map(p=>p.cat))])];
+// Filled versions of the interface icons.
+const BOLDUI={"Камера": "M9.8 21h4.4c3.1 0 4.7 0 5.8-.7 .5-.3.9-.8 1.2-1.2 .8-1.1.8-2.7.8-5.7 0-3.1 0-4.6-.8-5.7-.3-.5-.7-.9-1.2-1.2-.7-.5-1.6-.7-3-.7-.6 0-1.2-.5-1.3-1.2-.2-.9-1.1-1.6-2.1-1.6h-3.2c-1 0-1.9.7-2.1 1.6-.1.7-.7 1.2-1.3 1.2-1.4 0-2.3.2-3 .7-.5.3-.9.7-1.2 1.2-.8 1.1-.8 2.6-.8 5.7 0 3 0 4.6.8 5.7 .3.4.7.9 1.2 1.2 1.1.7 2.7.7 5.8.7zM12 9.3c-2.3 0-4.2 1.8-4.2 4.1 0 2.2 1.9 4 4.2 4 2.3 0 4.2-1.8 4.2-4 0-2.3-1.9-4.1-4.2-4.1zM12 10.9c-1.4 0-2.5 1.1-2.5 2.5 0 1.3 1.1 2.4 2.5 2.4 1.4 0 2.5-1.1 2.5-2.4 0-1.4-1.1-2.5-2.5-2.5zM16.7 10.1c0-.5.4-.8.9-.8h1.1c.4 0 .8.3.8.8 0 .4-.4.8-.8.8h-1.1c-.5 0-.9-.4-.9-.8z", "Розділити": "M3.5 3.5c-1.5 1.4-1.5 3.8-1.5 8.5 0 4.7 0 7.1 1.5 8.5 1.4 1.5 3.8 1.5 8.5 1.5 4.7 0 7.1 0 8.5-1.5 1.5-1.4 1.5-3.8 1.5-8.5 0-4.7 0-7.1-1.5-8.5-1.4-1.5-3.8-1.5-8.5-1.5-4.7 0-7.1 0-8.5 1.5zM8 6c.3.3.3.7 0 1l-.2.2h.2c1.7 0 3.2.9 4 2.2 .8-1.3 2.3-2.2 4-2.2h.2l-.2-.2c-.3-.3-.3-.7 0-1 .3-.3.7-.3 1 0l1.5 1.5c.3.3.3.7 0 1l-1.5 1.5c-.3.3-.7.3-1 0-.3-.3-.3-.7 0-1l.2-.2h-.2c-1.8 0-3.2 1.4-3.2 3.2v6c0 .4-.4.8-.8.8-.4 0-.8-.4-.8-.8v-6c0-1.8-1.4-3.2-3.2-3.2h-.2l.2.2c.3.3.3.7 0 1-.3.3-.7.3-1 0l-1.5-1.5c-.3-.3-.3-.7 0-1l1.5-1.5c.3-.3.7-.3 1 0z", "Нотатка": "M2.8 14.7l.5 1.9c.6 2.3.9 3.4 1.6 4.2 .5.5 1.2.9 2 1.1 .9.3 2.1-.1 4.3-.7 2.3-.6 3.4-.9 4.2-1.6 0 0 .1-.1.1-.1-.3-.1-.7-.1-1-.2-.7-.1-1.5-.3-2.5-.6l-.1 0c-1.1-.3-2-.5-2.7-.8-.7-.3-1.4-.6-2-1.1-.8-.8-1.3-1.8-1.6-2.8-.2-.8-.1-1.5 0-2.3 .2-.8.4-1.7.7-2.7l.5-2 0-.1c-1.9.5-2.9.8-3.6 1.5-.5.5-.9 1.2-1.1 2-.3.9.1 2.1.7 4.3zM20.8 10.7l-.5 1.9c-.6 2.3-.9 3.4-1.6 4.2-.5.5-1.2.9-2 1.1-.1 0-.2.1-.3.1-.9.1-2-.2-4-.8-2.3-.6-3.4-.9-4.2-1.6-.5-.5-.9-1.2-1.1-2-.3-.9.1-2.1.7-4.3l.5-1.9c.1-.4.1-.7.2-1 .5-1.6.8-2.5 1.4-3.2 .5-.5 1.2-.9 2-1.1 .9-.3 2.1.1 4.3.7 2.3.6 3.4.9 4.2 1.6 .5.5.9 1.2 1.1 2 .2.9-.1 2.1-.7 4.3zM11 9.8c.2-.4.6-.6 1-.5l4.8 1.3c.4.1.6.5.5.9-.1.4-.5.6-.9.5l-4.8-1.3c-.4-.1-.6-.5-.6-.9zM10.3 12.7c.1-.4.5-.6.9-.5l2.9.8c.4.1.6.5.5.9-.1.4-.5.6-.9.5l-2.9-.8c-.4-.1-.6-.5-.5-.9z", "Валюти": "M10.2 4c0-.3-.1-.6-.4-.7-.3-.1-.6 0-.8.2l-5.6 6c-.2.2-.2.5-.1.8 .1.3.4.5.7.5h16c.4 0 .8-.4.8-.8 0-.4-.4-.8-.8-.8l-9.8 0v-5.2zM13.8 20l0-5.2h-9.8c-.4 0-.8-.4-.8-.8 0-.4.4-.8.8-.8l16 0c.3 0 .6.2.7.5 .1.3.1.6-.1.8l-5.6 6c-.2.2-.5.3-.8.2-.3-.1-.4-.4-.4-.7z", "Повтор": "M8.5 2.5c.3-.3.7-.3 1 0l2 2c.2.2.3.5.2.8-.1.3-.4.5-.7.5h-2c-3.4 0-6.2 2.8-6.2 6.2 0 3.4 2.8 6.2 6.2 6.2h.5c.4 0 .7.4.7.8 0 .4-.3.8-.7.8h-.5c-4.3 0-7.8-3.5-7.8-7.8 0-4.3 3.5-7.8 7.8-7.8h.2l-.7-.7c-.3-.3-.3-.7 0-1zM13.8 5c0-.4.3-.8.7-.8h.5c4.3 0 7.8 3.5 7.8 7.8 0 4.3-3.5 7.8-7.8 7.8h-.2l.7.7c.3.3.3.7 0 1-.3.3-.7.3-1 0l-2-2c-.2-.2-.3-.5-.2-.8 .1-.3.4-.5.7-.5h2c3.4 0 6.2-2.8 6.2-6.2 0-3.4-2.8-6.2-6.2-6.2h-.5c-.4 0-.7-.4-.7-.8z", "Імпорт": "M15.5 10.5c-.3-.3-.7-.3-1 0l-1.7 1.7v-8.2c0-.4-.4-.8-.8-.8-.4 0-.8.4-.8.8l0 8.2-1.7-1.7c-.3-.3-.7-.3-1 0-.3.3-.3.7 0 1l3 3c.3.3.7.3 1 0l3-3c.3-.3.3-.7 0-1zM17.8 12c-.5 0-.9.3-1.2.6l-3 3c-.9.9-2.3.9-3.2 0l-3-3c-.3-.3-.7-.6-1.2-.6h-2.2c0 4.4 3.6 8 8 8 4.4 0 8-3.6 8-8h-2.2z", "Експорт": "M8.8 7.9c.3.3.8.3 1.1 0l1.7-1.7 0 8.2c0 .4.4.7.8.7 .4 0 .7-.3.7-.7v-8.2l1.7 1.7c.3.3.8.3 1.1 0 .3-.3.3-.8 0-1.1l-3-3c-.3-.2-.8-.2-1.1 0l-3 3c-.2.3-.2.8 0 1.1zM12.4 20.4c4.4 0 8-3.6 8-8l-3.8 0c-.9 0-1.4 0-1.7.3-.3.3-.3.7-.3 1.7 0 1.2-1 2.2-2.2 2.2-1.3 0-2.3-1-2.3-2.2 0-1 0-1.4-.3-1.7-.3-.3-.7-.3-1.7-.3h-3.7c0 4.4 3.6 8 8 8z", "Хмара": "M6.5 18l0-.1c0-.9 0-1.7.1-2.3 .1-.7.3-1.5.9-2.1 .6-.6 1.4-.8 2.1-.9 .6-.1 1.4-.1 2.3-.1h.2c.9 0 1.7 0 2.3.1 .7.1 1.5.3 2.1.9 .6.6.8 1.4.9 2.1 .1.6.1 1.4.1 2.3 2.6-.6 4.5-2.8 4.5-5.5 0-2.5-1.6-4.6-3.8-5.4-.4-2.8-2.8-5-5.7-5-3.2 0-5.7 2.5-5.7 5.6 0 .7.1 1.4.3 2-.3 0-.5-.1-.8-.1-2.4 0-4.3 1.9-4.3 4.3 0 2.3 1.9 4.2 4.3 4.2l.2 0zM12 14c-1.9 0-2.8 0-3.4.6-.6.6-.6 1.5-.6 3.4 0 1.9 0 2.8.6 3.4 .6.6 1.5.6 3.4.6 1.9 0 2.8 0 3.4-.6 .6-.6.6-1.5.6-3.4 0-1.9 0-2.8-.6-3.4-.6-.6-1.5-.6-3.4-.6zM13.8 17.1l-1.3-1.3c-.3-.3-.7-.3-1 0l-1.3 1.3c-.3.2-.3.7 0 .9 .3.3.7.3.9 0l.2-.2v2c0 .4.3.6.7.6 .4 0 .7-.2.7-.6v-2l.2.2c.2.3.6.3.9 0 .3-.2.3-.7 0-.9z", "Вихід": "M3.5 9.6v4.8c0 2.3 0 3.5.7 4.2 .7.6 1.7.7 3.6.7-.1-.7-.1-1.5-.1-2.4 0-.4.3-.8.7-.8 .4 0 .8.4.8.8 0 1 0 1.8.1 2.3 .1.6.3.9.5 1.2 .3.2.7.4 1.4.5 .7.1 1.7.1 3.1.1h1c1.4 0 2.4 0 3.2-.1 .7-.1 1.1-.3 1.3-.5 .3-.3.5-.7.6-1.4 .1-.7.1-1.7.1-3.1v-7.8c0-1.4 0-2.4-.1-3.1-.1-.7-.3-1.1-.6-1.4-.2-.2-.6-.4-1.3-.5-.8-.1-1.8-.1-3.2-.1h-1c-1.4 0-2.4 0-3.1.1-.7.1-1.1.3-1.4.5-.2.3-.4.6-.5 1.2-.1.5-.1 1.3-.1 2.3 0 .4-.4.8-.8.8-.4 0-.7-.4-.7-.8 0-.9 0-1.7.1-2.4-1.9 0-2.9.1-3.6.7-.7.7-.7 1.9-.7 4.2zM5.9 12.5c-.3-.3-.3-.7 0-1l2-2c.3-.3.8-.3 1.1 0 .2.3.2.8 0 1.1l-.8.7 7.1 0c.4 0 .8.3.8.7 0 .4-.4.7-.8.7l-7.1 0 .8.7c.2.3.2.8 0 1.1-.3.3-.8.3-1.1 0l-2-2z", "Календар": "M7.8 2.5c0-.4-.4-.7-.8-.7-.4 0-.8.3-.8.7v1.6c-1.4.1-2.3.4-3 1.1-.7.7-1 1.6-1.1 3h19.8c-.1-1.4-.4-2.3-1.1-3-.7-.7-1.6-1-3-1.1v-1.6c0-.4-.4-.7-.8-.7-.4 0-.8.3-.8.7v1.5c-.6 0-1.4 0-2.2 0h-4c-.8 0-1.6 0-2.2 0v-1.5zM2 12c0-.8 0-1.6 0-2.2h20c0 .6 0 1.4 0 2.2v2c0 3.8 0 5.7-1.2 6.8-1.1 1.2-3 1.2-6.8 1.2h-4c-3.8 0-5.7 0-6.8-1.2-1.2-1.1-1.2-3-1.2-6.8v-2zM17 14c.6 0 1-.4 1-1 0-.6-.4-1-1-1-.6 0-1 .4-1 1 0 .6.4 1 1 1zM17 18c.6 0 1-.4 1-1 0-.6-.4-1-1-1-.6 0-1 .4-1 1 0 .6.4 1 1 1zM13 13c0 .6-.4 1-1 1-.6 0-1-.4-1-1 0-.6.4-1 1-1 .6 0 1 .4 1 1zM13 17c0 .6-.4 1-1 1-.6 0-1-.4-1-1 0-.6.4-1 1-1 .6 0 1 .4 1 1zM7 14c.6 0 1-.4 1-1 0-.6-.4-1-1-1-.6 0-1 .4-1 1 0 .6.4 1 1 1zM7 18c.6 0 1-.4 1-1 0-.6-.4-1-1-1-.6 0-1 .4-1 1 0 .6.4 1 1 1z", "Олівець": "M11.4 18.2l7.4-7.4c-1-.4-2.2-1.1-3.3-2.3-1.2-1.1-1.9-2.3-2.3-3.3l-7.4 7.4c-.5.6-.8.9-1.1 1.2-.3.4-.5.8-.7 1.2-.2.4-.3.8-.6 1.5l-1.4 4.1c-.1.4 0 .8.3 1.1 .3.3.7.4 1.1.3l4.1-1.4c.7-.3 1.1-.4 1.5-.6 .4-.2.8-.4 1.2-.7 .3-.3.6-.6 1.2-1.1zM20.8 8.7c1.6-1.5 1.6-4 0-5.5-1.5-1.6-4-1.6-5.5 0l-.9.8c0 .1 0 .1 0 .2 .4.9 1 2.1 2.1 3.3 1.2 1.1 2.4 1.7 3.3 2.1 .1 0 .1 0 .2 0l.8-.9z", "Дашборд": "M2 6.5C2 4.38 2 3.32 2.66 2.66C3.32 2 4.38 2 6.5 2C8.62 2 9.68 2 10.34 2.66C11 3.32 11 4.38 11 6.5C11 8.62 11 9.68 10.34 10.34C9.68 11 8.62 11 6.5 11C4.38 11 3.32 11 2.66 10.34C2 9.68 2 8.62 2 6.5ZM13 17.5C13 15.38 13 14.32 13.66 13.66C14.32 13 15.38 13 17.5 13C19.62 13 20.68 13 21.34 13.66C22 14.32 22 15.38 22 17.5C22 19.62 22 20.68 21.34 21.34C20.68 22 19.62 22 17.5 22C15.38 22 14.32 22 13.66 21.34C13 20.68 13 19.62 13 17.5ZM2 17.5C2 15.38 2 14.32 2.66 13.66C3.32 13 4.38 13 6.5 13C8.62 13 9.68 13 10.34 13.66C11 14.32 11 15.38 11 17.5C11 19.62 11 20.68 10.34 21.34C9.68 22 8.62 22 6.5 22C4.38 22 3.32 22 2.66 21.34C2 20.68 2 19.62 2 17.5ZM13 6.5C13 4.38 13 3.32 13.66 2.66C14.32 2 15.38 2 17.5 2C19.62 2 20.68 2 21.34 2.66C22 3.32 22 4.38 22 6.5C22 8.62 22 9.68 21.34 10.34C20.68 11 19.62 11 17.5 11C15.38 11 14.32 11 13.66 10.34C13 9.68 13 8.62 13 6.5Z", "Звіти": "M6.22 4.6C6.67 4.3 7.13 4.05 7.62 3.83C8.99 3.22 9.67 2.91 10.59 3.5C11.5 4.09 11.5 5.06 11.5 7V8.5C11.5 10.39 11.5 11.33 12.09 11.91C12.67 12.5 13.61 12.5 15.5 12.5H17C18.94 12.5 19.91 12.5 20.5 13.41C21.09 14.33 20.78 15.01 20.17 16.38C19.95 16.87 19.7 17.33 19.4 17.78C18.36 19.34 16.87 20.56 15.14 21.28C13.4 22 11.49 22.18 9.65 21.82C7.8 21.45 6.11 20.55 4.78 19.22C3.45 17.89 2.55 16.2 2.18 14.35C1.82 12.51 2 10.6 2.72 8.86C3.44 7.13 4.66 5.64 6.22 4.6ZM21.45 7.07C20.63 5.01 18.99 3.37 16.93 2.55C15.39 1.95 14 3.34 14 5V9C14 9.55 14.45 10 15 10H19C20.66 10 22.05 8.61 21.45 7.07Z", "Параметри": "M9.25 14C10.91 14 12.25 15.34 12.25 17C12.25 18.66 10.91 20 9.25 20C7.59 20 6.25 18.66 6.25 17C6.25 15.34 7.59 14 9.25 14ZM14.25 4C12.59 4 11.25 5.34 11.25 7C11.25 8.66 12.59 10 14.25 10C15.91 10 17.25 8.66 17.25 7C17.25 5.34 15.91 4 14.25 4ZM8.75 6.21C9.16 6.21 9.5 6.54 9.5 6.96C9.5 7.37 9.16 7.71 8.75 7.71L1.75 7.71C1.34 7.71 1 7.37 1 6.96C1 6.54 1.34 6.21 1.75 6.21H8.75ZM14.75 16.21C14.34 16.21 14 16.54 14 16.96C14 17.37 14.34 17.71 14.75 17.71H21.75C22.16 17.71 22.5 17.37 22.5 16.96C22.5 16.54 22.16 16.21 21.75 16.21H14.75ZM1 16.96C1 16.54 1.34 16.21 1.75 16.21H3.75C4.16 16.21 4.5 16.54 4.5 16.96C4.5 17.37 4.16 17.71 3.75 17.71H1.75C1.34 17.71 1 17.37 1 16.96ZM21.75 6.21C22.16 6.21 22.5 6.54 22.5 6.96C22.5 7.37 22.16 7.71 21.75 7.71L19.75 7.71C19.34 7.71 19 7.37 19 6.96C19 6.54 19.34 6.21 19.75 6.21H21.75Z"};
 // A choice is saved as "Name" (style from the settings) or "Name|bold", "Name|line" (its own style).
 const iconOf=c=>{const n=String(cfg.icons?.[c]||'').split('|')[0];return Object.hasOwn(BOLD,n)?n:ICONS[c]||'Мітка'};
+let drawn='';
 const allStyle=()=>cfg.iconStyle==='bold'?'bold':'line';
 const styleOf=c=>{const t=String(cfg.icons?.[c]||'').split('|')[1];return t==='bold'||t==='line'?t:allStyle()};
-function ic(name,style){const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(s.namespaceURI,'path');s.setAttribute('viewBox','0 0 24 24');const full=style==='bold'&&BOLD[name];s.setAttribute('class',full?'ic full':'ic');s.setAttribute('aria-hidden','true');p.setAttribute('d',full||SOLAR[name]);s.append(p);return s}
+function ic(name,style){const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(s.namespaceURI,'path');s.setAttribute('viewBox','0 0 24 24');const full=(style||allStyle())==='bold'&&(BOLD[name]||BOLDUI[name]);s.setAttribute('class',full?'ic full':'ic');s.setAttribute('aria-hidden','true');p.setAttribute('d',full||SOLAR[name]);s.append(p);return s}
 const icon=c=>ic(iconOf(c),styleOf(c));
 const catLabel=(c,text=c)=>{const e=el('span',null,'cat');e.append(icon(c),text);return e};
 const wallet=id=>cfg.wallets.find(w=>w.id===id)||cfg.wallets[0];
@@ -756,10 +769,10 @@ function donutCard(m,title,all){
 }
 let flash='',flashEnd=0;
 function txRow(it){
-  const b=btn(null,()=>openSheet(it),'tx');b.dataset.id=it.id;const info=el('div',null,'info'),amt=el('div',money(it.amount,it.cur),'amt');
+  const b=btn(null,()=>openSheet(it),'tx');b.dataset.id=it.id;const info=el('div',null,'info'),amt=el('div',money(inBase(it),cfg.base),'amt');
   const names=partsOf(it).map(p=>p.cat).join(', ');
   add(info,el('div',it.note||names),el('small',[it.note&&names,accName(it),String(it.date).slice(5).split('-').reverse().join('.')].filter(Boolean).join(' · ')));
-  if(it.cur!==cfg.base)amt.append(el('small','≈ '+money(inBase(it),cfg.base)));
+  if(it.cur!==cfg.base)amt.append(el('small',money(it.amount,it.cur)));
   add(b,el('div',Array.isArray(it.parts)&&it.parts.length?ic('Розділити'):icon(it.cat),'ico'),info,amt);return b;
 }
 function txCard(title,list){
@@ -939,7 +952,7 @@ const VIEWS={
     const top=el('div',null,'spread topbar');add(top,btn('‹',()=>go('set'),'round'),el('span','Ліміт на місяць, '+cfg.base,'muted'));
     const toEur=v=>cfg.base==='EUR'?v:v/cfg.rates.USD,shown=v=>v?Math.round(fromEur(v)*100)/100:'';
     const l=card(),used=new Set(items.flatMap(i=>partsOf(i).map(p=>p.cat)));
-    cats().forEach(k=>{const f=field(btn(catLabel(k),()=>{icoCat=k;icoPick=icoStyle='';icoBack=scrollY;go('ico')},'catbtn'),shown(cfg.limits[k]),v=>{if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]});
+    cats().forEach(k=>{const f=field(btn(catLabel(k),()=>{icoCat=k;icoPick=icoStyle='';icoBack=$('scroll').scrollTop;go('ico')},'catbtn'),shown(cfg.limits[k]),v=>{if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]});
       if(cfg.cats.includes(k)&&!used.has(k))f.append(btn('✕',()=>{cfg.cats=cfg.cats.filter(c=>c!==k);delete cfg.limits[k];if(cfg.icons)delete cfg.icons[k];saveCfg();render()},'muted'));l.append(f)});
     l.prepend(el('div','Натисніть на категорію, щоб змінити іконку','muted hint'));
     const n=card('Нова категорія'),f=el('div',null,'field'),i=el('input');i.id='newCat';i.placeholder='Назва';i.maxLength=30;i.style.flex=1;
@@ -947,7 +960,7 @@ const VIEWS={
     return[top,n,l];
   },
   ico(){
-    const now=iconOf(icoCat),was=styleOf(icoCat),sel=icoPick||now,style=icoStyle||was,std=ICONS[icoCat]||'Мітка',back=()=>{go('cats');scrollTo(0,icoBack)};
+    const now=iconOf(icoCat),was=styleOf(icoCat),sel=icoPick||now,style=icoStyle||was,std=ICONS[icoCat]||'Мітка',back=()=>{go('cats');$('scroll').scrollTop=icoBack};
     const save=v=>{if(!ready())return;cfg.icons={...cfg.icons};if(v)cfg.icons[icoCat]=v;else delete cfg.icons[icoCat];saveCfg();back()};
     const top=el('div',null,'spread topbar'),ok=btn('Зберегти',()=>save(style!==allStyle()?sel+'|'+style:sel===std?'':sel),'primary');ok.disabled=sel===now&&style===was;add(top,btn('‹',back,'round'),ok);
     const head=el('div',null,'icohead');add(head,el('div',ic(sel,style),'icobig'),el('b',icoCat));
@@ -979,8 +992,8 @@ const VIEWS={
       item('Мітка','Категорії та ліміти',()=>go('cats'),'',cats().length+' ›'),item('Валюти','Валюти',()=>go('acc'),'',new Set(items.map(i=>i.cur)).size+' ›'),
       item('Повтор','Регулярні платежі',()=>go('reg'),'',(cfg.recurring||[]).length+' ›'));
     const look=card('Вигляд');look.append(
+      pick('Іконки',[['','Контурні'],['bold','Залиті']],cfg.iconStyle==='bold'?'bold':'',v=>cfg.iconStyle=v),
       pick('Тема',[['','Як у системі'],['light','Світла'],['dark','Темна']],cfg.theme,v=>cfg.theme=v),
-      pick('Іконки категорій',[['','Контурні'],['bold','Залиті']],cfg.iconStyle==='bold'?'bold':'',v=>cfg.iconStyle=v),
       pick('Валюта підсумків',[['EUR','EUR'],['USD','USD']],cfg.base,v=>cfg.base=v),
       pick('Копійки в підсумках',[['','Ні'],['1','Так']],cfg.cents?'1':'',v=>cfg.cents=!!v),
       pick('Приховати суми',[['','Ні'],['1','Так']],cfg.hide?'1':'',v=>cfg.hide=!!v),
@@ -1019,7 +1032,7 @@ function render(){
   }
   $('fab').hidden=$('nav').hidden=false;
   applyTheme();
-  $('title').textContent={bud:'Бюджет',tx:'Транзакції',cats:'Категорії',reg:'Регулярні',ico:'Іконка',acc:'Валюти'}[tab]||TABS.find(t=>t[0]===tab)[2];
+  $('title').textContent={bud:'Бюджет',tx:'Транзакції',cats:'Категорії',reg:'Регулярні',ico:'Іконка',acc:'Валюти'}[tab]||TABS.find(t=>t[0]===tab)[1];
   $('fab').disabled=!ready();
   const keep={};['newCat','rules'].forEach(i=>{if($(i))keep[i]=$(i).value});
   const parts=VIEWS[tab]().filter(Boolean);
@@ -1029,7 +1042,8 @@ function render(){
   if(['set','cats','bud'].includes(tab))for(const h of $('view').querySelectorAll('.card>h2:first-child')){h.className='gh';h.parentNode.before(h)}
   chevrons($('view'));
   for(const i in keep)if($(i))$(i).value=keep[i];
-  $('nav').replaceChildren(...TABS.map(([id,ic,name])=>{const b=btn(name,()=>go(id),id===({bud:'dash',tx:'dash',cats:'set',reg:'set',ico:'set',acc:'set'}[tab]||tab)?'on':'');b.insertAdjacentHTML('afterbegin',ic);return b}));
+  $('nav').replaceChildren(...TABS.map(([id,name])=>{const b=btn(ic(name),()=>go(id),id===({bud:'dash',tx:'dash',cats:'set',reg:'set',ico:'set',acc:'set'}[tab]||tab)?'on':'');b.setAttribute('aria-label',name);return b}));
+  if(drawn!==allStyle()){drawn=allStyle();for(const e of document.querySelectorAll('[data-ic]')){e.querySelector('.ic')?.remove();e.prepend(ic(e.dataset.ic))}}
   pill($('nav'),'nav');const seg=$('view').querySelector('.seg');if(seg)pill(seg,'ico');else delete lastPill.ico;
   if(flash){const e=$('view').querySelector('[data-id="'+flash+'"]');if(e){e.classList.add('new');clearTimeout(flashEnd);flashEnd=setTimeout(()=>flash='',1200)}}
 }
@@ -1118,7 +1132,7 @@ async function importFile(f){
 // Entrance motion runs only when a screen is opened, not on every data update.
 let entering=0;
 function enter(){const v=$('view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');clearTimeout(entering);entering=setTimeout(()=>v.classList.remove('enter'),700)}
-function go(id){tab=id;render();scrollTo(0,0);enter()}
+function go(id){tab=id;render();$('scroll').scrollTop=0;enter()}
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),lastPill={};
 // The highlight slides from the previous choice to the new one.
 function pill(box,key){
@@ -1395,12 +1409,13 @@ $('sheet').addEventListener('focusin',e=>{
 });
 $('sheet').addEventListener('focusout',()=>setTimeout(()=>{if(!typing(document.activeElement))$('sheet').classList.remove('kb')},60));
 $('quick').onclick=()=>$('save').click();
-// The page behind stays still while the sheet is open.
-let lockedAt=null;
-function lockPage(on){
-  const b=document.body.style;if(on===(lockedAt!=null))return;
-  if(on){lockedAt=scrollY;b.position='fixed';b.top=-lockedAt+'px';b.width='100%';b.overflow='hidden'}
-  else{b.position=b.top=b.width=b.overflow='';const y=lockedAt;lockedAt=null;scrollTo(0,y)}
+const lockPage=on=>{$('scroll').style.overflowY=on?'hidden':''};
+// Typing in the page: the bars step aside, and scrolling puts the keyboard away.
+{
+  const box=$('scroll'),field=e=>e.matches?.('input:not([type=file]),textarea'),coarse=matchMedia('(pointer:coarse)');
+  box.addEventListener('focusin',e=>{if(field(e.target)&&coarse.matches)document.body.classList.add('typing')});
+  box.addEventListener('focusout',()=>document.body.classList.remove('typing'));
+  box.addEventListener('touchmove',()=>{const a=document.activeElement;if(a&&a.id==='q')a.blur()},{passive:true});
 }
 // Pull the sheet down by its header to close it.
 {
@@ -1570,13 +1585,13 @@ render();connect();
   const reset=()=>{y0=null;pull=0;box.hidden=true};
   addEventListener('touchstart',e=>{
     reset();
-    if(e.touches.length!==1||scrollY>0||!document.getElementById('sheet').hidden||(typeof importing!=='undefined'&&importing))return;
+    if(e.touches.length!==1||document.getElementById('scroll').scrollTop>0||!document.getElementById('sheet').hidden||(typeof importing!=='undefined'&&importing))return;
     x0=e.touches[0].clientX;y0=e.touches[0].clientY;
   },{passive:true});
   addEventListener('touchmove',e=>{
     if(y0===null)return;
     const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
-    if(scrollY>0||Math.abs(dx)>Math.max(dy,10))return reset();
+    if(document.getElementById('scroll').scrollTop>0||Math.abs(dx)>Math.max(dy,10))return reset();
     pull=dy;box.hidden=pull<30;
     box.textContent=pull>110?'↻ Відпустіть, щоб оновити':'↓ Потягніть, щоб оновити';
   },{passive:true});
