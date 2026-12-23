@@ -413,7 +413,7 @@ button:active{transform:scale(.97)}
 @keyframes turn{from{opacity:0;transform:scale(.92)}}
 @keyframes pop{from{opacity:0;transform:scale(.8)}}
 @keyframes flash{0%,40%{background:var(--sel)}}
-/* Liquid Glass: clear blurred centre, bent rim (see glassLens), light running along the edge */
+/* Liquid Glass: clear blurred centre, light running along the edge */
 :root,:root[data-theme=light]{--gl:rgba(255,255,255,.5);--gl2:rgba(255,255,255,.34);--rimhi:rgba(255,255,255,.95);--rimlo:rgba(255,255,255,.25);--gshade:0 0 0 .5px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.05);--ginner:inset 0 6px 10px -6px rgba(255,255,255,.9),inset 0 -8px 12px -8px rgba(0,0,0,.12)}
 :root[data-theme=dark]{--gl:rgba(30,30,33,.5);--gl2:rgba(40,40,44,.25);--rimhi:rgba(255,255,255,.55);--rimlo:rgba(255,255,255,.08);--gshade:0 0 0 .5px rgba(0,0,0,.5),0 10px 30px rgba(0,0,0,.5);--ginner:inset 0 6px 10px -6px rgba(255,255,255,.22),inset 0 -8px 12px -8px rgba(255,255,255,.1)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--gl:rgba(30,30,33,.5);--gl2:rgba(40,40,44,.25);--rimhi:rgba(255,255,255,.55);--rimlo:rgba(255,255,255,.08);--gshade:0 0 0 .5px rgba(0,0,0,.5),0 10px 30px rgba(0,0,0,.5);--ginner:inset 0 6px 10px -6px rgba(255,255,255,.22),inset 0 -8px 12px -8px rgba(255,255,255,.1)}}
@@ -421,17 +421,16 @@ nav,.round,#scan{background:var(--gl);box-shadow:var(--gshade),var(--ginner);-we
 .round,#scan,#fab{position:relative}
 #fab{position:fixed;background:color-mix(in srgb,var(--tint) 84%,transparent);-webkit-backdrop-filter:blur(5px) saturate(190%);backdrop-filter:blur(5px) saturate(190%);box-shadow:var(--gshade),inset 0 8px 12px -6px rgba(255,255,255,.55),inset 0 -8px 12px -6px rgba(0,30,90,.3)}
 nav::after,.round::after,#fab::after{content:'';position:absolute;inset:0;z-index:2;padding:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,var(--rimhi),var(--rimlo) 32%,var(--rimlo) 66%,var(--rimhi));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-#lens{position:absolute;inset:0;z-index:0;border-radius:inherit;overflow:hidden;pointer-events:none;contain:strict}
 nav{border-radius:999px;touch-action:none;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
 nav.held{transform:scale(1.025)}
 nav .pill{z-index:1;transition:transform .3s cubic-bezier(.3,1.5,.5,1),background .2s,box-shadow .2s}
 nav.held .pill{transform:scale(1.1,1.16);background:var(--gl2);box-shadow:var(--gshade),var(--ginner),inset 0 0 0 1px var(--rimhi)}
-@media (prefers-reduced-transparency:reduce){nav,.round,#scan{background:var(--card)}#fab{background:var(--tint)}#lens{display:none}}
+@media (prefers-reduced-transparency:reduce){nav,.round,#scan{background:var(--card)}#fab{background:var(--tint)}}
 /* The glass recipe of the iOS 27 kit (frost 6, refraction 70, depth 30), its blend modes worked out as plain colours */
-:root,:root[data-theme=light]{--gl:rgba(241,241,241,.55);--gl2:rgba(241,241,241,.55);--gsel:rgba(0,0,0,.075);--rimhi:rgba(255,255,255,.95);--rimlo:rgba(255,255,255,.7);--gshade:0 0 0 .5px rgba(0,0,0,.1),0 8px 15px rgba(0,0,0,.03);--ginner:inset 0 13px 13px -13px rgba(0,0,0,.14),inset 0 -3px 5px -3px rgba(255,255,255,.9)}
-:root[data-theme=dark]{--gl:rgba(110,110,114,.24);--gl2:rgba(110,110,114,.24);--gsel:rgba(255,255,255,.12);--rimhi:rgba(255,255,255,.3);--rimlo:rgba(255,255,255,.1);--gshade:0 0 0 .5px rgba(0,0,0,.35),0 8px 15px rgba(0,0,0,.06);--ginner:inset 0 13px 13px -13px rgba(0,0,0,.3),inset 0 -3px 5px -3px rgba(255,255,255,.14)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--gl:rgba(110,110,114,.24);--gl2:rgba(110,110,114,.24);--gsel:rgba(255,255,255,.12);--rimhi:rgba(255,255,255,.3);--rimlo:rgba(255,255,255,.1);--gshade:0 0 0 .5px rgba(0,0,0,.35),0 8px 15px rgba(0,0,0,.06);--ginner:inset 0 13px 13px -13px rgba(0,0,0,.3),inset 0 -3px 5px -3px rgba(255,255,255,.14)}}
-nav,.round,#scan,#fab{background:var(--gl);box-shadow:var(--gshade),var(--ginner);-webkit-backdrop-filter:blur(6px) saturate(160%);backdrop-filter:blur(6px) saturate(160%)}
+:root,:root[data-theme=light]{--gl:rgba(246,246,246,.72);--gl2:rgba(241,241,241,.55);--gsel:rgba(0,0,0,.075);--rimhi:rgba(255,255,255,.95);--rimlo:rgba(255,255,255,.7);--gshade:0 0 0 .5px rgba(0,0,0,.1),0 8px 15px rgba(0,0,0,.03);--ginner:inset 0 13px 13px -13px rgba(0,0,0,.14),inset 0 -3px 5px -3px rgba(255,255,255,.9)}
+:root[data-theme=dark]{--gl:rgba(44,44,47,.72);--gl2:rgba(110,110,114,.24);--gsel:rgba(255,255,255,.12);--rimhi:rgba(255,255,255,.3);--rimlo:rgba(255,255,255,.1);--gshade:0 0 0 .5px rgba(0,0,0,.35),0 8px 15px rgba(0,0,0,.06);--ginner:inset 0 13px 13px -13px rgba(0,0,0,.3),inset 0 -3px 5px -3px rgba(255,255,255,.14)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--gl:rgba(44,44,47,.72);--gl2:rgba(110,110,114,.24);--gsel:rgba(255,255,255,.12);--rimhi:rgba(255,255,255,.3);--rimlo:rgba(255,255,255,.1);--gshade:0 0 0 .5px rgba(0,0,0,.35),0 8px 15px rgba(0,0,0,.06);--ginner:inset 0 13px 13px -13px rgba(0,0,0,.3),inset 0 -3px 5px -3px rgba(255,255,255,.14)}}
+nav,.round,#scan,#fab{background:var(--gl);box-shadow:var(--gshade),var(--ginner);-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%)}
 #fab{color:var(--vib)}
 nav::after,.round::after,#fab::after{padding:.7px;background:linear-gradient(180deg,var(--rimhi),var(--rimlo) 50%,var(--rimhi))}
 nav .pill{background:var(--gsel)}
@@ -465,7 +464,7 @@ nav svg{fill:currentColor;stroke:none}
 <div id="status">Підключення…</div>
 <main id="view"></main>
 <button id="fab" aria-label="Додати витрату" data-ic="Плюс"></button>
-<nav id="nav"><div id="lens" aria-hidden="true"></div></nav>
+<nav id="nav"></nav>
 
 <div id="dim"></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
@@ -1025,7 +1024,7 @@ function render(){
   if(['set','cats','bud'].includes(tab))for(const h of $('view').querySelectorAll('.card>h2:first-child')){h.className='gh';h.parentNode.before(h)}
   chevrons($('view'));
   for(const i in keep)if($(i))$(i).value=keep[i];
-  $('nav').replaceChildren(LENS,...TABS.map(([id,ic,name])=>{const b=btn(name,()=>go(id),id===({bud:'dash',tx:'dash',cats:'set',reg:'set',ico:'set',acc:'set'}[tab]||tab)?'on':'');b.insertAdjacentHTML('afterbegin',ic);return b}));
+  $('nav').replaceChildren(...TABS.map(([id,ic,name])=>{const b=btn(name,()=>go(id),id===({bud:'dash',tx:'dash',cats:'set',reg:'set',ico:'set',acc:'set'}[tab]||tab)?'on':'');b.insertAdjacentHTML('afterbegin',ic);return b}));
   pill($('nav'),'nav');const seg=$('view').querySelector('.seg');if(seg)pill(seg,'ico');else delete lastPill.ico;
   if(flash){const e=$('view').querySelector('[data-id="'+flash+'"]');if(e){e.classList.add('new');clearTimeout(flashEnd);flashEnd=setTimeout(()=>flash='',1200)}}
 }
@@ -1410,37 +1409,7 @@ function lockPage(on){
 }
 // A tap outside closes the sheet unless something is already typed.
 $('dim').onclick=()=>{if(draft&&(draft.expr&&!draft.orig||$('desc').value!==(draft.text||'')))shake($('body'));else closeSheet()};
-// ----- Liquid Glass -----
-// Safari cannot bend the backdrop, so the rim shows a live copy of the page instead, squeezed more
-// towards the edge like in a thick lens. Only transforms and masks: the GPU does the work.
-const LENS=$('lens'),lens={root:LENS.attachShadow({mode:'closed'}),copies:[],w:0,timer:0,frame:0};
-const RINGS=[[0,2.5,26,.3],[2,3,17,.8],[4.5,3.5,10,1.7],[7.5,5,4,3]];// inset, width, how far outside the edge it looks, blur, px
-function buildLens(){
-  const nav=$('nav'),v=$('view');if(nav.hidden||!nav.offsetWidth)return;
-  const heavy=v.getElementsByTagName('*').length>4000;LENS.style.visibility=heavy?'hidden':'';lens.copies=[];if(heavy)return;
-  const w=nav.offsetWidth,h=nav.offsetHeight,css=el('style',document.querySelector('style').textContent+
-    '.glr{position:absolute;overflow:hidden;border-radius:999px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}'+
-    '.glr::after{content:"";position:absolute;inset:0;background:var(--gl2)}.bend{position:absolute;inset:0;transform-origin:50% 50%}'+
-    '.bend>main{position:absolute;left:0;top:0;margin:0;max-width:none;background:var(--bg);will-change:transform}.bend>main *{animation:none!important;transition:none!important}');
-  const parts=[css],from=v.querySelectorAll('select,input,textarea');
-  for(const[inset,width,out,soft]of RINGS){
-    const ring=el('div',null,'glr'),bend=el('div',null,'bend'),copy=v.cloneNode(true),rw=w-inset*2,rh=h-inset*2;
-    ring.style.cssText='inset:'+inset+'px;padding:'+width+'px';copy.classList.remove('enter');copy.style.width=v.offsetWidth+'px';
-    copy.querySelectorAll('select,input,textarea').forEach((e,n)=>{e.value=from[n].value});
-    bend.style.filter='blur('+soft+'px) saturate(1.6)';bend.style.transform='scale('+rw/(rw+out*2)+','+rh/(rh+out*2)+')';
-    bend.append(copy);ring.append(bend);parts.push(ring);lens.copies.push([copy,inset]);
-  }
-  lens.root.replaceChildren(...parts);moveLens();
-}
-function moveLens(){
-  lens.frame=0;if(!lens.copies.length)return;
-  const a=$('view').getBoundingClientRect(),b=LENS.getBoundingClientRect();
-  for(const[c,inset]of lens.copies)c.style.transform='translate3d('+(a.left-b.left-inset)+'px,'+(a.top-b.top-inset)+'px,0)';
-}
-const soonLens=()=>{clearTimeout(lens.timer);lens.timer=setTimeout(buildLens,60)};
-new MutationObserver(soonLens).observe($('view'),{childList:true,subtree:true,characterData:true});
-addEventListener('scroll',()=>{lens.frame||=requestAnimationFrame(moveLens)},{passive:true});
-addEventListener('resize',soonLens);
+// ----- tab bar -----
 // Hold the bar and slide: the highlight lifts and follows the finger, like on the iPhone.
 {
   const nav=$('nav');let x0=0,left0=0,drag=false;
