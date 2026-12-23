@@ -313,19 +313,44 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 h2 .chv{margin-left:7px;stroke:var(--muted)}
 .tx small{font-size:15px}
 h2{letter-spacing:-.43px;font-weight:590;line-height:22px}
-/* expense form */
-.row{min-height:52px;padding:0 16px;gap:12px;border-bottom:1px solid var(--sep)}
+/* expense form, from the Figma draft "09 Нова витрата" */
+.head{display:grid;grid-template-columns:44px 1fr 44px;gap:12px;min-height:64px}
+.head b{grid-column:2;text-align:center;letter-spacing:-.43px}
+.head #close{grid-column:3}
+.amount{justify-content:center;min-height:178px;margin:0}
+#amtBtn{flex:1;text-align:center;font-size:56px;line-height:67px;letter-spacing:0;padding:0}
+#amtBtn::placeholder{color:var(--third)}
+#sheet.kb .amount{min-height:92px}
+#curBtns{display:contents}
+#curMore{position:relative;flex:1;display:grid;place-items:center;min-height:32px;border-radius:1000px}
+#curMore .ic{width:18px;height:18px}
+#curMore i{display:grid}
+#curMore select{position:absolute;inset:0;width:100%;opacity:0;font-size:17px}
+#curSeg{margin-bottom:12px}
+.fcard{background:var(--card);border-radius:26px;padding:0 16px;margin-bottom:12px}
+.row{display:flex;align-items:center;width:100%;min-height:52px;padding:0;gap:12px;border:0;background:none;text-align:left;letter-spacing:-.43px}
+.fcard>.row~.row,#parts .field,#parts+.row{border-top:1px solid var(--sep)}
 .row label{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:1;min-width:0;font-size:17px;color:var(--ink)}
 .row select{max-width:62%}
 .row .ico{width:26px;height:26px;background:none;color:var(--tint)}
+.row .ico.gray{color:var(--muted)}
 .row .ico .ic{width:24px;height:24px}
-#date{min-height:34px;padding:6px 11px;font-size:17px;line-height:22px;border-radius:999px;background:var(--fill)}
-#repRow{border-bottom:0}
-#repRow+.row{border-bottom:0}
-#desc,#q{min-height:52px;border-radius:26px;padding:0 16px}
-#memo{padding:15px 16px}
-#q{min-height:44px;border-radius:999px;background:var(--fill)}
-#split{min-height:50px}
+#date{display:block;color:var(--ink);min-height:34px;padding:6px 11px;font-size:17px;line-height:22px;border-radius:999px;background:var(--fill)}
+#parts .field{background:none;padding:0 0 0 38px}
+#parts .field select{text-align:left;text-align-last:left;color:var(--ink)}
+#desc,#memo{flex:1;width:auto;min-width:0;min-height:0;margin:0;padding:15px 0;border:0;border-radius:0;background:none;font-size:17px;line-height:22px;resize:none}
+.sugg{margin:0 0 12px}
+.sugg button{background:var(--fill)}
+.fcard .row,#sugg+.row,#repRow{border-radius:0;margin:0}
+#split{gap:12px}
+#scan{width:44px;min-height:44px;margin:0;display:grid;place-items:center;background:var(--glass);color:var(--vib)}
+#sheet.kb{box-shadow:0 0 0 100vmax var(--bg)}
+#q{min-height:44px;border-radius:999px;padding:0 16px;background:var(--fill)}
+.foot{display:block;padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
+#sheet.kb .foot{padding-bottom:8px}
+.foot .primary{display:block;width:100%;min-height:50px;font-weight:400}
+#del{display:block;width:100%;min-height:44px;margin-top:4px}
+#msg{padding:0 8px 8px;text-align:center;font-size:15px;line-height:20px;color:var(--muted)}
 /* segmented control */
 .seg{gap:4px;padding:2px;margin:0 0 16px;border-radius:100px;background:var(--fill)}
 .seg button{min-height:32px;padding:3px 6px;border-radius:1000px;font-size:13.33px;line-height:18px;letter-spacing:-.08px;font-weight:510}
@@ -358,22 +383,29 @@ main{padding-bottom:110px}
 <nav id="nav"></nav>
 
 <div id="sheet" hidden>
-  <div class="head"><button class="round" id="close" aria-label="Закрити" data-ic="Закрити"></button><b id="sheetTitle">Витрата</b><button class="primary" id="save">Зберегти</button></div>
+  <div class="head"><button type="button" class="round" id="scan" aria-label="Сканувати чек" data-ic="Камера"></button><b id="sheetTitle">Витрата</b><button class="round" id="close" aria-label="Закрити" data-ic="Закрити"></button></div>
   <div id="body">
-    <div class="amount"><input id="amtBtn" inputmode="decimal" placeholder="0" autocomplete="off" maxlength="24" aria-label="Сума"><select id="curSel" class="box" aria-label="Валюта"></select></div>
-    <div class="field" id="codeRow" hidden><span>Код валюти</span><input id="code" maxlength="3" placeholder="PLN"></div>
-    <div class="field" id="rateRow" hidden><span class="muted" id="rateLabel"></span><input id="rate" type="number" step="any" min="0" inputmode="decimal" aria-label="Курс за 1 EUR"></div>
-    <button type="button" id="scan" data-ic="Камера">Сканувати чек</button><input id="shot" type="file" accept="image/*" hidden>
-    <input id="desc" maxlength="80" placeholder="Додайте опис" autocomplete="off">
-    <div id="sugg" class="sugg" hidden></div>
-    <div class="row"><div class="ico" data-ic="Календар"></div><label>Дата<input id="date" type="date" style="display:block;color:var(--ink)"></label></div>
-    <div class="row"><div class="ico" id="catIco"></div><label>Категорія<select id="cat"></select></label></div>
-    <div id="parts"></div>
-    <div class="row" id="repRow"><div class="ico" data-ic="Повтор"></div><label>Повторювати<select id="repeat"><option value="">Не повторювати</option><option value="1">Щомісяця</option><option value="12">Щороку</option></select></label></div>
-    <div class="row"><button id="split" data-ic="Розділити">Розділити транзакцію</button></div>
-    <textarea id="memo" rows="2" maxlength="3000" placeholder="Додати нотатки"></textarea>
+    <input id="shot" type="file" accept="image/*" hidden>
+    <div class="amount"><input id="amtBtn" inputmode="decimal" placeholder="0" autocomplete="off" maxlength="24" aria-label="Сума"></div>
+    <div class="seg" id="curSeg"><span id="curBtns"></span><label id="curMore"><i data-ic="Плюс"></i><select id="curSel" aria-label="Валюта"></select></label></div>
+    <div class="fcard" id="codeRow" hidden><div class="field"><span>Код валюти</span><input id="code" maxlength="3" placeholder="PLN"></div></div>
+    <div class="fcard" id="rateRow" hidden><div class="field"><span class="muted" id="rateLabel"></span><input id="rate" type="number" step="any" min="0" inputmode="decimal" aria-label="Курс за 1 EUR"></div></div>
+    <div class="fcard">
+      <div class="row"><div class="ico" data-ic="Календар"></div><label>Дата<input id="date" type="date"></label></div>
+      <div class="row" id="repRow"><div class="ico" data-ic="Повтор"></div><label>Повторювати<select id="repeat"><option value="">Не повторювати</option><option value="1">Щомісяця</option><option value="12">Щороку</option></select></label></div>
+    </div>
+    <div class="fcard">
+      <div class="row"><div class="ico" id="catIco"></div><label>Категорія<select id="cat"></select></label></div>
+      <div id="parts"></div>
+      <button type="button" class="row" id="split"><span class="ico" data-ic="Розділити"></span>Розділити транзакцію</button>
+    </div>
+    <div class="fcard">
+      <div class="row"><div class="ico gray" data-ic="Олівець"></div><input id="desc" maxlength="80" placeholder="Додати опис" autocomplete="off"></div>
+      <div id="sugg" class="sugg" hidden></div>
+      <div class="row"><div class="ico gray" data-ic="Нотатка"></div><textarea id="memo" rows="1" maxlength="3000" placeholder="Додати нотатки"></textarea></div>
+    </div>
   </div>
-  <div class="foot"><button id="del" hidden>Видалити</button></div>
+  <div class="foot"><div id="msg" role="status" hidden></div><button class="primary" id="save">Зберегти</button><button id="del" hidden>Видалити</button></div>
 </div>
 <script src="config.js"></script>
 <script>
@@ -1117,17 +1149,17 @@ function fillItems({amount,main:first,items}){
   if(parts.reduce((s,p)=>s+p.amount,0)<amount){draft.parts=parts;renderParts()}
 }
 $('scan').onclick=()=>{
-  if(!window.APP_CHECK_KEY){$('rateRow').hidden=false;$('rateLabel').textContent='Сканування ще не налаштоване';return}
+  if(!window.APP_CHECK_KEY)return say('Сканування ще не налаштоване')
   $('shot').value='';$('shot').click();
 };
 $('shot').onchange=async()=>{
   const file=$('shot').files[0],d=draft;if(!file||!d)return;
   const b=$('scan');b.disabled=true;
-  let name='Читаю чек',sec=0;const show=()=>b.textContent=name+'… '+sec+' с';show();
+  let name='Читаю чек',sec=0;const show=()=>{if(d===draft)say(name+'… '+sec+' с')};show();
   const tick=setInterval(()=>{sec++;show()},1000);
-  try{const x=await readReceipt(file,t=>{name=t;show()},head=>{if(d!==draft)throw new Error('закрито');return fillReceipt(head)});if(d===draft)fillItems(x)}
-  catch(e){if(d===draft){$('rateRow').hidden=false;$('rateLabel').textContent='Чек не прочитано: '+String(e.message||e.code).slice(0,160)}}
-  clearInterval(tick);b.disabled=false;b.replaceChildren(ic('Камера'),'Сканувати чек');
+  try{const x=await readReceipt(file,t=>{name=t;show()},head=>{if(d!==draft)throw new Error('закрито');return fillReceipt(head)});if(d===draft){fillItems(x);say('')}}
+  catch(e){if(d===draft)say('Чек не прочитано: '+String(e.message||e.code).slice(0,160))}
+  clearInterval(tick);b.disabled=false;
 };
 // ----- category from earlier descriptions -----
 function suggest(){
@@ -1189,9 +1221,20 @@ const curCode=()=>{if(draft.cur!=='*')return draft.cur;const c=$('code').value.t
 function showAmount(){
   $('amtBtn').value=draft.expr;$('amtBtn').classList.toggle('has',!!draft.expr);
 }
+// The three currencies used most lately; any other one is picked with "+".
+function topCurs(){
+  const n={},since=new Date(Date.now()-90*864e5).toISOString().slice(0,10);for(const i of items)if(i.date>=since)n[i.cur]=(n[i.cur]||0)+1;
+  return[...new Set([...Object.keys(n).sort((a,b)=>n[b]-n[a]),'EUR','USD','THB'])].slice(0,3);
+}
+function showCurs(){
+  const d=draft;d.curs??=topCurs();if(d.cur!=='*'&&!d.curs.includes(d.cur))d.curs=[...d.curs.slice(0,2),d.cur];
+  $('curBtns').replaceChildren(...d.curs.map(c=>{const b=btn(c,()=>{draft.cur=$('curSel').value=c;showRate()},c===d.cur?'on':'');b.setAttribute('aria-pressed',c===d.cur);return b}));
+  $('curMore').className=d.cur==='*'?'on':'';
+}
+const say=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
 async function showRate(){
   const d=draft,cur=curCode(),date=$('date').value||todayStr();
-  $('codeRow').hidden=d.cur!=='*';$('rateRow').hidden=!cur||cur==='EUR';showAmount();
+  $('codeRow').hidden=d.cur!=='*';$('rateRow').hidden=!cur||cur==='EUR';showAmount();showCurs();
   if(!cur||cur==='EUR')return;
   const label=t=>$('rateLabel').textContent='1 EUR = … '+cur+(t?' · '+t:'');
   const old=d.orig&&d.orig.cur===cur&&d.orig.date===date&&d.orig.r;
@@ -1219,10 +1262,16 @@ function openSheet(it,saved){
   for(const k of['desc','memo','date','code'])$(k).value=draft[k];
   $('del').hidden=!draft.orig;$('del').textContent='Видалити';$('del').dataset.sure='';
   $('save').disabled=busy;$('sheet').hidden=false;document.body.style.overflow='hidden';
-  $('sugg').hidden=true;$('memo').rows=2;$('repeat').value='';$('repRow').hidden=false;$('scan').hidden=!!draft.orig;
+  $('sugg').hidden=true;say('');$('memo').rows=Math.min(10,draft.memo.split('\n').length);$('body').scrollTop=0;$('repeat').value='';$('repRow').hidden=false;$('scan').hidden=!!draft.orig;
   renderParts();showRate();
   if(!draft.orig)$('amtBtn').focus();
 }
+// Keeps "Зберегти" above the keyboard.
+function fitSheet(){
+  const v=window.visualViewport,e=$('sheet');if(!v)return;const kb=!e.hidden&&innerHeight-v.height>120;
+  e.classList.toggle('kb',kb);e.style.top=kb?v.offsetTop+'px':'';e.style.height=kb?v.height+'px':'';e.style.bottom=kb?'auto':'';
+}
+window.visualViewport?.addEventListener('resize',fitSheet);window.visualViewport?.addEventListener('scroll',fitSheet);
 function closeSheet(){draft=null;$('sheet').hidden=true;document.body.style.overflow=''}
 for(const e of document.querySelectorAll('[data-ic]'))e.prepend(ic(e.dataset.ic));
 $('fab').onclick=()=>openSheet();
@@ -1236,7 +1285,7 @@ $('split').onclick=()=>{draft.parts.push({cat:'Other',amount:0});renderParts()};
 $('save').onclick=async()=>{
   const d=draft;if(busy||!d)return;
   if(!ready())return status('Немає звʼязку зі сховищем');
-  const warn=t=>{$('rateRow').hidden=false;$('rateLabel').textContent=t};
+  const warn=say;say('');
   const amount=calc(d.expr),cur=curCode(),date=$('date').value||todayStr();
   if(!(amount>0)){$('amtBtn').focus();return warn('Введіть суму')}
   if(!cur)return warn('Введіть код валюти: 3 латинські літери');
