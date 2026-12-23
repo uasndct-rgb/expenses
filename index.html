@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Витрати</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -15,7 +15,10 @@
 <style>
 :root{--bg:#f2f2f5;--card:#fff;--soft:#ececf0;--ink:#17171a;--muted:#73737a;--line:#dedee3;--strong:#17171a;--onstrong:#fff;--bad:#e5534b;--ok:#2f9e6d}
 @media (prefers-color-scheme:dark){:root{--bg:#121214;--card:#1d1d20;--soft:#2a2a2e;--ink:#ececee;--muted:#8e8e94;--line:#303035;--strong:#fff;--onstrong:#111;--bad:#f87068;--ok:#46c08c}}
-*{box-sizing:border-box;touch-action:manipulation}
+*{box-sizing:border-box;touch-action:pan-x pan-y}
+html{-webkit-text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
 [hidden]{display:none!important}
 body{margin:0;font:16px/1.4 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
 button,input,select,textarea{font:inherit;color:inherit;background:none;border:0;min-width:0}
@@ -86,7 +89,7 @@ nav button.on{background:var(--card);font-weight:600}
 :root{--bg:#f2f2f7;--card:#fff;--soft:rgba(118,118,128,.12);--ink:#000;--muted:rgba(60,60,67,.6);--line:rgba(60,60,67,.18);--strong:#007aff;--onstrong:#fff;--tint:#007aff;--bad:#ff3b30;--ok:#34c759;--glass:rgba(249,249,249,.78)}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--soft:rgba(118,118,128,.24);--ink:#fff;--muted:rgba(235,235,245,.6);--line:rgba(84,84,88,.65);--strong:#0a84ff;--onstrong:#fff;--tint:#0a84ff;--bad:#ff453a;--ok:#30d158;--glass:rgba(30,30,32,.75)}}
 body{font:17px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-button{touch-action:manipulation;transition:opacity .15s,transform .15s}
+button{transition:opacity .15s,transform .15s}
 button:active{opacity:.55}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--tint);outline-offset:1px}
 header{padding:calc(14px + env(safe-area-inset-top)) 20px 2px;align-items:center}
@@ -210,6 +213,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .tip i{width:10px;height:10px;border-radius:50%;flex:none}
 .tip span{overflow:hidden;text-overflow:ellipsis}
 .tip small{opacity:.65;font-size:13px}
+#date{font-size:16px}
 .link{cursor:pointer}
 .chips{flex-wrap:wrap;overflow:visible}
 .chips select{flex:1 1 40%;min-width:0}
@@ -322,6 +326,9 @@ function budgetCard(m){
 }
 const sortTx=l=>[...l].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
 // Tapping a ring segment shows its category and amount. The segment is found by angle, so gaps do not matter.
+// iOS may ignore the viewport limits, so pinch is stopped here too.
+for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 let hideTip=()=>{};
 document.addEventListener('click',()=>hideTip());
 function ringTips(box,svg,size,inner,segs){
