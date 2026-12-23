@@ -485,9 +485,10 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 .wbars,.wchart i{position:absolute;top:0;bottom:0;left:0}.wbars{right:0}
 .wchart i{min-width:2px;background:var(--c)}
 .wchart i:last-child{border-radius:0 9px 9px 0}
-.wchart .wfix{display:grid;place-items:center;background:var(--fix);color:var(--ink)}
-.wfix .ic{width:20px;height:20px;opacity:.75}
-.wchart.over .wfree{opacity:.45}
+.wchart .wfix{background:var(--fix)}
+.widget{position:relative}
+.wmust{position:absolute;top:14px;right:12px;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--track);font-size:13px;letter-spacing:0}
+.wmust .ic{width:17px;height:17px}.wmust.in{background:var(--fix)}
 .wmark{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--track)}
 .wnote{display:flex;justify-content:space-between;gap:8px}.wnote b{font-weight:510;color:var(--ink)}
 .wrings{display:grid;grid-template-columns:repeat(5,1fr);margin:24px 0 -8px}
@@ -774,11 +775,14 @@ function budgetSlides(now){
     const d=$('view').querySelector('.topcats');if(d){const t=topCats(c.dataset.m);chevrons(t);d.replaceWith(t)}};
   return box;
 }
+let showMust=false;
+const mustOf=by=>cfg.fixed.filter(k=>by[k]>0).sort((a,b)=>by[b]-by[a]);
+const freeSum=m=>{const by=Object.fromEntries(byCat(inMonth(m)));return sum(inMonth(m))-mustOf(by).reduce((n,k)=>n+by[k],0)};
 // Money left for each remaining day, today included. Regular payments still due this month are set aside.
 function perDay(m){
   const[y,n]=m.split('-').map(Number),days=new Date(y,n,0).getDate()-Number(todayStr().slice(8))+1;
-  const due=(cfg.recurring||[]).filter(r=>r.next.slice(0,7)<=m).reduce((a,r)=>a+fromEur(eurOf({amount:r.amount,cur:r.cur})),0);
-  return Math.max(0,fromEur(cfg.budget)-sum(inMonth(m))-due)/days;
+  const due=(cfg.recurring||[]).filter(r=>r.next.slice(0,7)<=m&&!cfg.fixed.includes(r.cat)).reduce((a,r)=>a+fromEur(eurOf({amount:r.amount,cur:r.cur})),0);
+  return Math.max(0,fromEur(cfg.budget)-freeSum(m)-due)/days;
 }
 // The amount counts up together with the rings.
 function countUp(c){
@@ -788,25 +792,23 @@ function countUp(c){
 }
 const topCats=m=>donutCard(m,'Топ категорії витрат, '+monthName(m,true)+(m.slice(0,4)===todayStr().slice(0,4)?'':' '+m.slice(0,4)));
 function budgetCard(m){
-  const spent=sum(inMonth(m)),limit=fromEur(cfg.budget),c=el('section',null,'card widget on'),part=limit?spent/limit:0;
+  // Obligatory spending (rent) is outside the budget. A tap on its amount or on the bar adds it to the picture.
+  const by=Object.fromEntries(byCat(inMonth(m))),now=todayStr(),must=mustOf(by),fixed=must.reduce((n,k)=>n+by[k],0),free=sum(inMonth(m))-fixed;
+  const withRent=showMust&&fixed>0,spent=free+(withRent?fixed:0),limit=fromEur(cfg.budget),c=el('section',null,'card widget on');
+  const flip=e=>{e.stopPropagation();showMust=!showMust;render();countUp($('view').querySelector('.widget.on'))};
   c.tabIndex=0;c.setAttribute('aria-label','Місячний бюджет');c.onclick=()=>{month=m;go('bud')};
-  add(c,el('div',new Date(m+'-15').toLocaleDateString('uk-UA',{month:'long'})+(m.slice(0,4)===todayStr().slice(0,4)?'':' '+m.slice(0,4)),'wmonth'),el('div',total(spent),'wsum'));
+  add(c,el('div',new Date(m+'-15').toLocaleDateString('uk-UA',{month:'long'})+(m.slice(0,4)===now.slice(0,4)?'':' '+m.slice(0,4)),'wmonth'),el('div',total(spent),'wsum'));
   c.querySelector('.wsum').dataset.v=spent;
-  const by=Object.fromEntries(byCat(inMonth(m))),now=todayStr();
+  if(fixed>0){const b=btn(null,flip,'wmust'+(withRent?' in':''));b.setAttribute('aria-pressed',withRent);b.setAttribute('aria-label',must.join(', ')+': '+total(fixed));add(b,icon(must[0]),el('span',(withRent?'':'+ ')+total(fixed)));c.append(b)}
   if(limit){
-    // Obligatory spending (rent) is a grey part of the bar; the colour depends only on the rest of the money.
-    const over=spent>limit,must=cfg.fixed.filter(k=>by[k]>0).sort((a,b)=>by[b]-by[a]),fixed=must.reduce((n,k)=>n+by[k],0);
-    const free=spent-fixed,room=limit-fixed,all=Math.max(limit,spent),pc=v=>Math.max(0,Math.min(1,v/all))*100+'%';
-    const chart=el('div',null,'wchart '+(over?'hot over':free>0?heat(room>0?free/room:1):'')),bars=el('div',null,'wbars');
-    const seg=(cls,from,to)=>{if(to<=from)return null;const e=el('i',null,cls);e.style.left=pc(from);e.style.width=(Math.min(to,all)-from)/all*100+'%';bars.append(e);return e};
-    const rent=seg('wfix',0,fixed);if(rent&&fixed/all>.12)rent.append(icon(must[0]));
-    seg('wfree',fixed,spent);
-    if(over)seg('wover',limit,spent);
-    chart.append(bars);
+    const over=free>limit,base=withRent?fixed:0,all=base+Math.max(limit,free);
+    const chart=el('div',null,'wchart '+heat(free/limit)),bars=el('div',null,'wbars');
+    const seg=(cls,from,to)=>{if(to<=from)return;const e=el('i',null,cls);e.style.left=from/all*100+'%';e.style.width=(to-from)/all*100+'%';bars.append(e)};
+    seg('wfix',0,base);seg('wfree',base,base+free);chart.append(bars);if(fixed>0)chart.onclick=flip;
     // The mark is the end of the budget when it is passed, otherwise where an even pace would be today.
     const mark=x=>{const e=el('b',null,'wmark');e.style.left='clamp(1px,'+x*100+'%,calc(100% - 3px))';chart.append(e)};
-    if(over)mark(limit/all);else if(m===now.slice(0,7)&&room>0){const[y,n]=m.split('-').map(Number);mark((fixed+room*Number(now.slice(8))/new Date(y,n,0).getDate())/limit)}
-    const note=el('div',null,'wnote');add(note,el('span',(over?'Перевитрачено ':'Залишилось ')+total(Math.abs(limit-spent))+' / '+total(limit)));
+    if(over)mark((base+limit)/all);else if(m===now.slice(0,7)){const[y,n]=m.split('-').map(Number);mark((base+limit*Number(now.slice(8))/new Date(y,n,0).getDate())/all)}
+    const note=el('div',null,'wnote');add(note,el('span',(over?'Перевитрачено ':'Залишилось ')+total(Math.abs(limit-free))+' / '+total(limit)));
     if(!over&&m===now.slice(0,7))add(note,el('b',total(perDay(m))+' на день'));
     add(c,note,chart);
   }else c.append(btn('Встановити бюджет',e=>{e.stopPropagation();budEdit=true;month=m;go('bud')},'wset'));
@@ -1039,7 +1041,8 @@ const VIEWS={
       return d;
     };
     const sumCard=card('Загальний бюджет');
-    sumCard.append(budEdit?field('Всі витрати, '+cfg.base,plain(cfg.budget),v=>cfg.budget=toEur(v)):line('Всі витрати',sum(inMonth(month)),fromEur(cfg.budget)));
+    sumCard.append(budEdit?field((cfg.fixed.length?'Без обовʼязкових, ':'Всі витрати, ')+cfg.base,plain(cfg.budget),v=>cfg.budget=toEur(v)):line(cfg.fixed.length?'Без обовʼязкових':'Всі витрати',freeSum(month),fromEur(cfg.budget)));
+    if(cfg.fixed.length)sumCard.append(el('div','Не входить у бюджет: '+cfg.fixed.map(k=>k+' '+total(spent[k]||0)).join(', '),'muted hint'));
     const c=card('Витрати');
     if(budEdit){cats().forEach(k=>c.append(field(catLabel(k),plain(cfg.limits[k]),v=>{if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]})))}
     else{const keys=Object.keys(cfg.limits).filter(k=>cfg.limits[k]>0);
@@ -1078,7 +1081,7 @@ const VIEWS={
     const grid=card();grid.classList.add('icogrid');
     for(const n of [...new Set([std,...PICK])]){const b=btn(ic(n,style),()=>{icoPick=n;render()},'ico'+(n===sel?' on':''));b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',n===sel);grid.append(b)}
     const fx=card(),ff=el('div',null,'field'),fs=el('select');fs.setAttribute('aria-label','Обовʼязкова витрата');options(fs,[['','Ні'],['1','Так']],(icoFix??isFix)?'1':'');fs.onchange=()=>{icoFix=!!fs.value;check()};
-    add(ff,el('span','Обовʼязкова витрата'),fs);add(fx,ff,el('div','Як-от оренда: на шкалі бюджету вона сіра й не впливає на колір.','muted hint'));
+    add(ff,el('span','Обовʼязкова витрата'),fs);add(fx,ff,el('div','Як-от оренда: не входить у бюджет. На Дашборді її сума показана окремо.','muted hint'));
     const out=[top,head,seg,grid,fx];
     if(cfg.icons?.[icoCat])out.push(btn('Повернути стандартну іконку',()=>save(''),'wide'));
     // The fallback category stays: receipts and new expenses need one.
@@ -1110,7 +1113,7 @@ const VIEWS={
     const group=(...kids)=>{const c=card();c.className='card catlist';add(c,...kids);return c};
     const pick=(label,opts,value,set)=>{const f=el('div',null,'field'),e=el('select');e.setAttribute('aria-label',label);options(e,opts,value);e.disabled=!ready();e.onchange=()=>{set(e.value);saveCfg();render()};add(f,el('span',label),e);return f};
     const toEur=v=>cfg.base==='EUR'?v:v/cfg.rates.USD,shown=v=>v?Math.round(fromEur(v)*100)/100:'';
-    const main=card('Бюджет і категорії');main.append(field('Бюджет на місяць, '+cfg.base,shown(cfg.budget),v=>cfg.budget=toEur(v)),
+    const main=card('Бюджет і категорії');main.append(field('Бюджет на місяць'+(cfg.fixed.length?' без '+cfg.fixed.join(', '):'')+', '+cfg.base,shown(cfg.budget),v=>cfg.budget=toEur(v)),
       item('Мітка','Категорії та ліміти',()=>go('cats'),'',cats().length+' ›'),item('Валюти','Валюти',()=>go('acc'),'',new Set(items.map(i=>i.cur)).size+' ›'),
       item('Повтор','Регулярні платежі',()=>go('reg'),'',(cfg.recurring||[]).length+' ›'));
     const look=card('Вигляд');look.append(
