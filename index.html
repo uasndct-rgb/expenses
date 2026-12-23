@@ -471,6 +471,30 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 /* the keyboard is see-through: do not let the blue button shine from under it */
 .foot{transition:opacity .2s}
 #sheet.covered .foot{opacity:0;pointer-events:none}
+/* budget widget, from the Figma frame "Widget Container" */
+.widget{--w:var(--ink);--g:#34c759;--track:rgba(0,0,0,.06);--tick:rgba(0,0,0,.1);padding:18px 16px;border-radius:27px;cursor:pointer}
+:root[data-theme=dark] .widget{--g:#67dd7e;--track:rgba(255,255,255,.07);--tick:rgba(255,255,255,.12);background:linear-gradient(#1f1f1f,#121212)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .widget{--g:#67dd7e;--track:rgba(255,255,255,.07);--tick:rgba(255,255,255,.12);background:linear-gradient(#1f1f1f,#121212)}}
+.wmonth{font-size:14px;line-height:17px;font-weight:510;letter-spacing:-.1px}
+.wmonth::first-letter{text-transform:uppercase}
+.wsum{margin-top:3px;font-size:24px;line-height:29px;font-weight:600;letter-spacing:-.3px}
+.wnote{margin-top:3px;font-size:12px;line-height:15px;letter-spacing:0;color:var(--muted)}
+.wset{margin-top:6px;min-height:36px;color:var(--tint)}
+.wchart{--c:var(--g);position:relative;display:flex;justify-content:space-evenly;height:36px;margin:16px 0 2px 4px;border-radius:0 8px 8px 0;background:var(--track)}
+.warm{--c:#f3ba43!important}.hot{--c:#e9572b!important}
+.wchart::before{content:'';position:absolute;z-index:1;left:-4px;top:-2px;width:4px;height:40px;border-radius:4px;background:var(--w)}
+.wchart u{width:1px;height:25px;background:var(--tick)}
+.wchart .long{height:36px;background:linear-gradient(var(--tick) 25px,transparent 25px),linear-gradient(var(--tick),var(--tick));}
+.wchart i{position:absolute;left:0;top:0;bottom:0;min-width:2px;border-radius:0 9px 9px 0;background:var(--c)}
+.wrings{display:grid;grid-template-columns:repeat(5,1fr);margin:18px 0 -4px}
+.wrings button{--c:var(--g);display:grid;justify-items:center;gap:8px;min-width:0}
+.wring{position:relative;display:grid;place-items:center;width:40px;height:40px}
+.wring>svg:first-child{position:absolute;inset:0;transform:rotate(-90deg)}
+.wring circle{fill:none;stroke:var(--tick);stroke-width:3.6}
+.wring .v{stroke:var(--c);stroke-linecap:round}
+.wring .ic{width:20px;height:20px}
+.wrings small{font-size:12px;line-height:24px;letter-spacing:0}
+@media (prefers-reduced-motion:no-preference){.enter .wchart i{transform-origin:left;animation:growx .6s cubic-bezier(.2,.8,.3,1) backwards .1s}.enter .wring{animation:pop .35s cubic-bezier(.3,1.4,.5,1) backwards .15s}}
 </style>
 </head>
 <body>
@@ -718,13 +742,29 @@ function bar(v,max){const b=el('div',null,'bar'+(v>max?' over':'')),i=el('i');i.
 function monthName(m,short){const[y,n]=m.split('-').map(Number);return new Date(y,n-1,1).toLocaleDateString('uk-UA',short?{month:'short'}:{month:'long',year:'numeric'})}
 function addMonths(m,n){const[y,mm]=m.split('-').map(Number),d=new Date(y,mm-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 
+// Colour of a limit: calm, close to it (from 80%), over it.
+const heat=v=>v>1?'hot':v>=.8?'warm':'';
 function budgetCard(m){
-  const spent=sum(inMonth(m)),limit=fromEur(cfg.budget),c=card('Місячний бюджет ›');c.onclick=()=>{month=m;go('bud')};c.style.cursor='pointer';
-  if(!limit){add(c,el('div',total(spent),'big'),btn('Встановити бюджет ›',()=>{budEdit=true},'muted'));return c}
-  const left=limit-spent,line=el('div',null,'spread'),a=el('div');
-  add(a,el('span',total(Math.abs(left))+' ','big'),el('span',left<0?'перевитрачено':'залишилось','muted'));
-  add(line,a,el('span',total(spent)+' / '+total(limit),'muted'));
-  add(c,line,bar(spent,limit),left<0?el('div','⚠️ Загальний бюджет перевищено'):null);
+  const spent=sum(inMonth(m)),limit=fromEur(cfg.budget),c=el('section',null,'card widget'),part=limit?spent/limit:0;
+  c.tabIndex=0;c.setAttribute('aria-label','Місячний бюджет');c.onclick=()=>{month=m;go('bud')};
+  add(c,el('div',new Date(m+'-15').toLocaleDateString('uk-UA',{month:'long'}),'wmonth'),el('div',total(spent),'wsum'));
+  if(limit){
+    const over=spent>limit,chart=el('div',null,'wchart '+heat(part)),fill=el('i');
+    // Over the limit the bar starts again and shows the excess.
+    fill.style.width=Math.min(1,over?part-1:part)*100+'%';for(let n=0;n<11;n++)chart.append(el('u',null,n%3===1?'long':''));chart.append(fill);
+    add(c,el('div',(over?'Перевитрачено ':'Залишилось ')+total(Math.abs(limit-spent))+' / '+total(limit),'wnote'),chart);
+  }else c.append(btn('Встановити бюджет',e=>{e.stopPropagation();budEdit=true;month=m;go('bud')},'wset'));
+  // The categories closest to their limits, the most used first.
+  const by=Object.fromEntries(byCat(inMonth(m))),top=Object.keys(cfg.limits).filter(k=>cfg.limits[k]>0).map(k=>[k,(by[k]||0)/fromEur(cfg.limits[k])]).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  if(top.length){
+    const row=el('div',null,'wrings');
+    for(const[k,v]of top){
+      const b=btn(null,e=>{e.stopPropagation();month=m;repPer='m';repCat=k;repAcc=repCur='';go('rep')},heat(v)),r=el('span',null,'wring'),len=2*Math.PI*18.2,pc=Math.round(v*100)+'%';
+      r.innerHTML='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.2"/><circle class="v" cx="20" cy="20" r="18.2" stroke-dasharray="'+Math.min(1,v)*len+' '+len+'"/></svg>';
+      r.append(icon(k));b.setAttribute('aria-label',k+': '+pc+' ліміту');row.append(add(b,r,el('small',pc)));
+    }
+    c.append(row);
+  }
   return c;
 }
 const sortTx=l=>[...l].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
