@@ -485,7 +485,6 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 .wbars,.wchart i{position:absolute;top:0;bottom:0;left:0}.wbars{right:0}
 .wchart i{min-width:2px;background:var(--c)}
 .wchart i:last-child{border-radius:0 9px 9px 0}
-.wchart .wfix{background:var(--fix)}
 .widget{position:relative}
 .wmust{position:absolute;top:14px;right:12px;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--track);font-size:13px;letter-spacing:0}
 .wmust .ic{width:17px;height:17px}.wmust.in{background:var(--fix)}
@@ -771,18 +770,17 @@ function budgetSlides(now){
   for(let m=first;m<=now;m=addMonths(m,1)){const c=budgetCard(m);c.dataset.m=m;c.classList.toggle('on',m===(slideM||now));box.append(c)}
   box.onscroll=()=>{if(!box.clientWidth)return;const c=box.children[Math.round(box.scrollLeft/(box.lastChild.offsetLeft-box.firstChild.offsetLeft)*(box.children.length-1))];if(!c||c.classList.contains('on'))return;
     // The rings of the month that comes into view fill from zero.
-    slideM=c.dataset.m===now?'':c.dataset.m;for(const e of box.children)e.classList.remove('on','play');c.classList.add('on','play');countUp(c);
-    const d=$('view').querySelector('.topcats');if(d){const t=topCats(c.dataset.m);chevrons(t);d.replaceWith(t)}};
+    slideM=c.dataset.m===now?'':c.dataset.m;for(const e of box.children)e.classList.remove('on','play');c.classList.add('on','play');countUp(c);};
   return box;
 }
 let showMust=false;
 const mustOf=by=>cfg.fixed.filter(k=>by[k]>0).sort((a,b)=>by[b]-by[a]);
 const freeSum=m=>{const by=Object.fromEntries(byCat(inMonth(m)));return sum(inMonth(m))-mustOf(by).reduce((n,k)=>n+by[k],0)};
 // Money left for each remaining day, today included. Regular payments still due this month are set aside.
-function perDay(m){
+function perDay(m,withRent){
   const[y,n]=m.split('-').map(Number),days=new Date(y,n,0).getDate()-Number(todayStr().slice(8))+1;
-  const due=(cfg.recurring||[]).filter(r=>r.next.slice(0,7)<=m&&!cfg.fixed.includes(r.cat)).reduce((a,r)=>a+fromEur(eurOf({amount:r.amount,cur:r.cur})),0);
-  return Math.max(0,fromEur(cfg.budget)-freeSum(m)-due)/days;
+  const due=(cfg.recurring||[]).filter(r=>r.next.slice(0,7)<=m&&(withRent||!cfg.fixed.includes(r.cat))).reduce((a,r)=>a+fromEur(eurOf({amount:r.amount,cur:r.cur})),0);
+  return Math.max(0,fromEur(cfg.budget)-(withRent?sum(inMonth(m)):freeSum(m))-due)/days;
 }
 // The amount counts up together with the rings.
 function countUp(c){
@@ -790,9 +788,8 @@ function countUp(c){
   const t0=performance.now(),step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/900));e.textContent=total(k<1?v*(1-(1-k)**3):v);if(k<1&&e.isConnected)requestAnimationFrame(step)};
   e.setAttribute('aria-label',total(v));step(t0);
 }
-const topCats=m=>donutCard(m,'Топ категорії витрат, '+monthName(m,true)+(m.slice(0,4)===todayStr().slice(0,4)?'':' '+m.slice(0,4)));
 function budgetCard(m){
-  // Obligatory spending (rent) is outside the budget. A tap on its amount or on the bar adds it to the picture.
+  // Obligatory spending (rent) is outside the budget. A tap on its amount or on the bar counts it in everywhere.
   const by=Object.fromEntries(byCat(inMonth(m))),now=todayStr(),must=mustOf(by),fixed=must.reduce((n,k)=>n+by[k],0),free=sum(inMonth(m))-fixed;
   const withRent=showMust&&fixed>0,spent=free+(withRent?fixed:0),limit=fromEur(cfg.budget),c=el('section',null,'card widget on');
   const flip=e=>{e.stopPropagation();showMust=!showMust;render();countUp($('view').querySelector('.widget.on'))};
@@ -801,15 +798,15 @@ function budgetCard(m){
   c.querySelector('.wsum').dataset.v=spent;
   if(fixed>0){const b=btn(null,flip,'wmust'+(withRent?' in':''));b.setAttribute('aria-pressed',withRent);b.setAttribute('aria-label',must.join(', ')+': '+total(fixed));add(b,icon(must[0]),el('span',(withRent?'':'+ ')+total(fixed)));c.append(b)}
   if(limit){
-    const over=free>limit,base=withRent?fixed:0,all=base+Math.max(limit,free);
+    const over=spent>limit,all=Math.max(limit,spent);
     const chart=el('div',null,'wchart'),bars=el('div',null,'wbars');
     const seg=(cls,from,to)=>{if(to<=from)return;const e=el('i',null,cls);e.style.left=from/all*100+'%';e.style.width=(to-from)/all*100+'%';bars.append(e)};
-    seg('wfix',0,base);seg('wfree',base,base+Math.min(free,limit));if(over)seg('wfree hot',base+limit,base+free);chart.append(bars);if(fixed>0)chart.onclick=flip;
+    seg('wfree',0,Math.min(spent,limit));if(over)seg('wfree hot',limit,spent);chart.append(bars);if(fixed>0)chart.onclick=flip;
     // The mark is where an even pace would be today; past the budget the colours meet with no gap.
     const mark=x=>{const e=el('b',null,'wmark');e.style.left='clamp(1px,'+x*100+'%,calc(100% - 4px))';chart.append(e)};
-    if(!over&&m===now.slice(0,7)){const[y,n]=m.split('-').map(Number);mark((base+limit*Number(now.slice(8))/new Date(y,n,0).getDate())/all)}
-    const note=el('div',null,'wnote');add(note,el('span',(over?'Перевитрачено ':'Залишилось ')+total(Math.abs(limit-free))+' / '+total(limit)));
-    if(!over&&m===now.slice(0,7))add(note,el('b',total(perDay(m))+' на день'));
+    if(!over&&m===now.slice(0,7)){const[y,n]=m.split('-').map(Number);mark(Number(now.slice(8))/new Date(y,n,0).getDate())}
+    const note=el('div',null,'wnote');add(note,el('span',(over?'Перевитрачено ':'Залишилось ')+total(Math.abs(limit-spent))+' / '+total(limit)));
+    if(!over&&m===now.slice(0,7))add(note,el('b',total(perDay(m,withRent))+' на день'));
     add(c,note,chart);
   }else c.append(btn('Встановити бюджет',e=>{e.stopPropagation();budEdit=true;month=m;go('bud')},'wset'));
   // The categories closest to their limits, the most used first.
@@ -853,22 +850,6 @@ function ringTips(box,svg,size,inner,segs){
     hideTip=()=>{tip.remove();open=null;for(const g of segs)g.node.style.opacity='';hideTip=()=>{}};
   });
 }
-function donutCard(m,title,all){
-  const data=byCat(inMonth(m)),c=card(title+' ›');c.classList.add('link');c.onclick=()=>{month=m;repPer='m';repCat=repAcc=repCur='';go('rep')};
-  c.classList.add('topcats');if(!data.length){c.append(el('div','Витрат ще немає','muted'));return c}
-  const shown=all||data.length<=5?data:[...data.slice(0,4),['ще '+(data.length-4),data.slice(4).reduce((s,x)=>s+x[1],0)]];
-  const sumAll=data.reduce((s,x)=>s+x[1],0),NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
-  svg.setAttribute('viewBox','0 0 120 120');
-  const node=(tag,attrs)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);svg.append(e);return e};
-  const segs=[];let off=0;const len=2*Math.PI*52,legend=el('div',null,'legend');
-  shown.forEach(([name,v],n)=>{
-    const color=COLORS[n%COLORS.length],part=v/sumAll*len;
-    const ring=node('circle',{cx:60,cy:60,r:52,fill:'none',stroke:color,'stroke-width':11,'stroke-dasharray':Math.max(0,part-(shown.length>1?2:0))+' '+len,'stroke-dashoffset':-off,transform:'rotate(-90 60 60)'});off+=part;segs.push({name,v,color,node:ring});
-    const row=el('div'),dot=el('i');dot.style.background=color;add(row,dot,el('span',name),el('b',total(v)));legend.append(row)});
-  node('text',{x:60,y:60,'font-size':sumAll>=100000?13:17,'font-weight':700}).textContent=total(sumAll);
-  node('text',{x:60,y:76,'font-size':9}).textContent='Всі витрати';
-  const d=el('div',null,'donut');add(d,svg,legend);ringTips(d,svg,120,38,segs);c.append(d);return c;
-}
 let flash='',flashEnd=0;
 function txRow(it){
   const b=btn(null,()=>openSheet(it),'tx');b.dataset.id=it.id;const info=el('div',null,'info'),amt=el('div',money(inBase(it),cfg.base),'amt');
@@ -891,7 +872,7 @@ const VIEWS={
   dash(){
     const now=todayStr().slice(0,7),n=cfg.recent||5,last=txCard('Останні '+n+' транзакцій ›',sortTx(items).slice(0,n)),h=last.querySelector('h2');
     h.classList.add('link');h.onclick=()=>{q='';shownTx=100;go('tx')};
-    return[dueCard(),budgetSlides(now),topCats(slideM||now),last];
+    return[dueCard(),budgetSlides(now),last];
   },
   tx(){
     const top=el('div',null,'spread topbar');add(top,btn('‹',()=>go('dash'),'round'),el('span','Записів: '+items.length,'muted'));
