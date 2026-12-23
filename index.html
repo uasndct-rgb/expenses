@@ -204,6 +204,12 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 :root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--soft:rgba(118,118,128,.24);--ink:#fff;--muted:rgba(235,235,245,.6);--line:rgba(84,84,88,.65);--strong:#0091ff;--onstrong:#fff;--tint:#0091ff;--bad:#ff453a;--ok:#30d158;--sep:rgba(84,84,88,.6);--fill:rgba(118,118,128,.24);--sel:rgba(255,255,255,.14);--glass:rgba(36,36,38,.72);--edge:rgba(255,255,255,.14)}
 .sign{font-size:16px;font-weight:600;letter-spacing:0}
 .sign.long{font-size:12px}
+.donut,.ringbox{position:relative}
+.donut circle,.ring circle{transition:opacity .15s}
+.tip{position:absolute;z-index:3;display:flex;align-items:center;gap:8px;max-width:100%;padding:9px 14px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:15px;white-space:nowrap;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.tip i{width:10px;height:10px;border-radius:50%;flex:none}
+.tip span{overflow:hidden;text-overflow:ellipsis}
+.tip small{opacity:.65;font-size:13px}
 .link{cursor:pointer}
 .chips{flex-wrap:wrap;overflow:visible}
 .chips select{flex:1 1 40%;min-width:0}
@@ -269,7 +275,7 @@ const TABS=[['dash',svg('<rect x="3" y="3" width="7.5" height="10" rx="2"/><rect
 const OLD_CACHE='fin-tracker-cache-v1';
 let cfg=structuredClone(DEFAULT),items=[],db,uid,gotItems=false,gotCfg=false,tab='dash';
 const fx={};let authState=null,signIn=()=>{},signOutNow=()=>{},unsub=[],backup=()=>{};
-let draft=null,busy=false,repAcc='',repCat='',repCur='',repPer='m',budEdit=false,q='',shownTx=100;
+let draft=null,busy=false,repAcc='',repCat='',repCur='',repPer='m',budEdit=false,q='',shownTx=100,histTap=false;
 const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 let month=todayStr().slice(0,7);
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -315,6 +321,28 @@ function budgetCard(m){
   return c;
 }
 const sortTx=l=>[...l].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
+// Tapping a ring segment shows its category and amount. The segment is found by angle, so gaps do not matter.
+let hideTip=()=>{};
+document.addEventListener('click',()=>hideTip());
+function ringTips(box,svg,size,inner,segs){
+  const all=segs.reduce((n,x)=>n+x.v,0);let open=null;
+  svg.addEventListener('click',e=>{
+    const b=svg.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*size-size/2,y=(e.clientY-b.top)/b.height*size-size/2,d=Math.hypot(x,y);
+    if(!all||d<inner||d>size/2+2)return;
+    e.stopPropagation();
+    let at=(Math.atan2(x,-y)/(2*Math.PI)+1)%1*all,start=0,hit=segs[segs.length-1];
+    for(const g of segs){if(at<start+g.v){hit=g;break}start+=g.v}
+    const same=open===hit;hideTip();if(same)return;
+    open=hit;
+    const tip=el('div',null,'tip'),dot=el('i'),share=hit.v/all*100;dot.style.background=hit.color;tip.setAttribute('role','status');
+    add(tip,dot,el('span',hit.name),el('b',total(hit.v)),el('small',share<1?'<1%':Math.round(share)+'%'));box.append(tip);
+    for(const g of segs)g.node.style.opacity=g===hit?1:.3;
+    const p=box.getBoundingClientRect(),mid=(segs.slice(0,segs.indexOf(hit)).reduce((n,g)=>n+g.v,0)+hit.v/2)/all*2*Math.PI,rad=(inner+size/2)/2/size*b.width;
+    const px=b.left-p.left+b.width/2+Math.sin(mid)*rad,py=b.top-p.top+b.height/2-Math.cos(mid)*rad;
+    tip.style.left=Math.max(0,Math.min(p.width-tip.offsetWidth,px-tip.offsetWidth/2))+'px';tip.style.top=py-tip.offsetHeight-14+'px';
+    hideTip=()=>{tip.remove();open=null;for(const g of segs)g.node.style.opacity='';hideTip=()=>{}};
+  });
+}
 function donutCard(m,title,all){
   const data=byCat(inMonth(m)),c=card(title+' ›');c.classList.add('link');c.onclick=()=>{month=m;repPer='m';repCat=repAcc=repCur='';go('rep')};
   if(!data.length){c.append(el('div','Витрат ще немає','muted'));return c}
@@ -322,14 +350,14 @@ function donutCard(m,title,all){
   const sumAll=data.reduce((s,x)=>s+x[1],0),NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
   svg.setAttribute('viewBox','0 0 120 120');
   const node=(tag,attrs)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);svg.append(e);return e};
-  let off=0;const len=2*Math.PI*52,legend=el('div',null,'legend');
+  const segs=[];let off=0;const len=2*Math.PI*52,legend=el('div',null,'legend');
   shown.forEach(([name,v],n)=>{
     const color=COLORS[n%COLORS.length],part=v/sumAll*len;
-    node('circle',{cx:60,cy:60,r:52,fill:'none',stroke:color,'stroke-width':11,'stroke-dasharray':Math.max(0,part-(shown.length>1?2:0))+' '+len,'stroke-dashoffset':-off,transform:'rotate(-90 60 60)'});off+=part;
+    const ring=node('circle',{cx:60,cy:60,r:52,fill:'none',stroke:color,'stroke-width':11,'stroke-dasharray':Math.max(0,part-(shown.length>1?2:0))+' '+len,'stroke-dashoffset':-off,transform:'rotate(-90 60 60)'});off+=part;segs.push({name,v,color,node:ring});
     const row=el('div'),dot=el('i');dot.style.background=color;add(row,dot,el('span',name),el('b',total(v)));legend.append(row)});
   node('text',{x:60,y:60,'font-size':sumAll>=100000?13:17,'font-weight':700}).textContent=total(sumAll);
   node('text',{x:60,y:76,'font-size':9}).textContent='Всі витрати';
-  const d=el('div',null,'donut');add(d,svg,legend);c.append(d);return c;
+  const d=el('div',null,'donut');add(d,svg,legend);ringTips(d,svg,120,38,segs);c.append(d);return c;
 }
 function txRow(it){
   const b=btn(null,()=>openSheet(it),'tx'),info=el('div',null,'info'),amt=el('div',money(it.amount,it.cur),'amt');
@@ -415,8 +443,9 @@ const VIEWS={
     svg.setAttribute('viewBox','0 0 240 240');svg.setAttribute('class','ring');
     const node=(tag,attrs)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);svg.append(e);return e};
     if(!shown.length)node('circle',{cx:120,cy:120,r:100,fill:'none',stroke:'var(--line)','stroke-width':24});
-    let off=0;
-    for(const[,v,color]of shown){const part=v/shownSum*len;node('circle',{cx:120,cy:120,r:100,fill:'none',stroke:color,'stroke-width':24,'stroke-dasharray':Math.max(.8,part-(shown.length>1?2.5:0))+' '+len,'stroke-dashoffset':-off,transform:'rotate(-90 120 120)'});off+=part}
+    let off=0;const segs=[];
+    for(const[name,v,color]of shown){const part=v/shownSum*len,ring=node('circle',{cx:120,cy:120,r:100,fill:'none',stroke:color,'stroke-width':24,'stroke-dasharray':Math.max(.8,part-(shown.length>1?2.5:0))+' '+len,'stroke-dashoffset':-off,transform:'rotate(-90 120 120)'});off+=part;segs.push({name,v,color,node:ring})}
+    const ringBox=add(el('div',null,'ringbox'),svg);ringTips(ringBox,svg,240,80,segs);
     node('text',{x:120,y:92,'font-size':14}).textContent=repCat||'Всі витрати';
     node('text',{x:120,y:128,'font-size':shownSum>=100000?24:31,'font-weight':700}).textContent=total(shownSum);
     node('text',{x:120,y:153,'font-size':13,opacity:.6}).textContent=label;
@@ -425,8 +454,15 @@ const VIEWS={
     for(let m=first;m<=end&&ms.length<240;m=addMonths(m,1))ms.push(m);
     const vals=ms.map(m=>sumV(within(m,m).filter(has))),max=Math.max(...vals,1);
     const hist=el('div',null,'hist');
-    ms.forEach((m,n)=>{const b=btn(null,()=>{month=m;repPer='m';render()},m>=range[0]&&m<=range[1]?'on':''),track=el('span'),fill=el('i');fill.style.height=vals[n]/max*100+'%';track.append(fill);add(b,track,el('small',monthName(m,true).replace('.','')+(m.endsWith('-01')?' '+m.slice(2,4):'')));b.setAttribute('aria-label',monthName(m)+' '+total(vals[n]));hist.append(b)});
-    requestAnimationFrame(()=>{const o=[...hist.querySelectorAll('.on')].pop();if(o)hist.scrollLeft=o.offsetLeft-hist.offsetLeft-hist.clientWidth+o.offsetWidth});
+    ms.forEach((m,n)=>{const b=btn(null,()=>{month=m;repPer='m';histTap=true;render()},m>=range[0]&&m<=range[1]?'on':''),track=el('span'),fill=el('i');fill.style.height=vals[n]/max*100+'%';track.append(fill);add(b,track,el('small',monthName(m,true).replace('.','')+(m.endsWith('-01')?' '+m.slice(2,4):'')));b.setAttribute('aria-label',monthName(m)+' '+total(vals[n]));hist.append(b)});
+    // Keep the strip where it was; move it only to reveal a month chosen elsewhere.
+    const was=$('view').querySelector('.hist')?.scrollLeft,tapped=histTap;histTap=false;
+    requestAnimationFrame(()=>{
+      if(was!=null)hist.scrollLeft=was;
+      const o=[...hist.querySelectorAll('.on')].pop();if(!o||tapped)return;
+      const l=o.offsetLeft-hist.offsetLeft,r=l+o.offsetWidth-hist.clientWidth;
+      if(was==null||hist.scrollLeft<r)hist.scrollLeft=r;else if(hist.scrollLeft>l)hist.scrollLeft=l;
+    });
 
     // Numbers for the chosen period. The unfinished period is measured up to today.
     const day=d=>Date.parse(d+'T00:00:00Z')/864e5,lastDay=m=>{const[y,n]=m.split('-').map(Number);return m+'-'+new Date(y,n,0).getDate()};
@@ -457,7 +493,7 @@ const VIEWS={
     row('Всі витрати','','',allSum,'');
     all.forEach(([name,v],n)=>row(name,colorOf(n),v/allSum<.01?'<1%':Math.round(v/allSum*100)+'%',v,name));
 
-    const out=[chips,nav,svg,hist,stats,catList];
+    const out=[chips,nav,ringBox,hist,stats,catList];
     const lines=(title,rows)=>{if(!rows.length)return;const c=card(title);for(const[name,sub,value,cls]of rows){const r=el('div',null,'line'),a=el('span',name);if(sub)add(a,el('br'),el('small',sub));add(r,a,el('b',value,cls));c.append(r)}out.push(c)};
     if(step&&!repCat){
       const a=Object.fromEntries(byCat(past)),b=Object.fromEntries(byCat(prev));
