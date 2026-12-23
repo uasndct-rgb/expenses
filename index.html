@@ -316,7 +316,8 @@ h2{letter-spacing:-.43px;font-weight:590;line-height:22px}
 /* expense form, from the Figma draft "09 Нова витрата" */
 .head{display:grid;grid-template-columns:44px 1fr 44px;gap:12px;min-height:64px}
 .head b{grid-column:2;text-align:center;letter-spacing:-.43px}
-.head #close{grid-column:3}
+.head #close{grid-column:1}
+.head #scan{grid-column:3}
 .amount{justify-content:center;min-height:178px;margin:0}
 #amtBtn{flex:1;text-align:center;font-size:56px;line-height:67px;letter-spacing:0;padding:0}
 #amtBtn::placeholder{color:var(--third)}
@@ -325,7 +326,7 @@ h2{letter-spacing:-.43px;font-weight:590;line-height:22px}
 #curMore .ic{width:18px;height:18px}
 #curMore i{display:grid}
 #curMore select{position:absolute;inset:0;width:100%;opacity:0;font-size:17px}
-#curSeg{margin-bottom:12px}
+#curSeg{margin-bottom:24px}
 .fcard{background:var(--card);border-radius:26px;padding:0 16px;margin-bottom:12px}
 .row{display:flex;align-items:center;width:100%;min-height:52px;padding:0;gap:12px;border:0;background:none;text-align:left;letter-spacing:-.43px}
 .fcard>.row~.row,#parts .field,#parts+.row{border-top:1px solid var(--sep)}
@@ -456,6 +457,10 @@ nav svg{fill:currentColor;stroke:none}
 #quick{position:absolute;right:16px;bottom:calc(var(--kb,0px) + 12px);z-index:3;display:none;width:50px!important;height:50px;margin:0!important;place-items:center;border-radius:50%;background:var(--tint);color:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 8px 15px rgba(0,0,0,.12),inset 0 1px 1px rgba(255,255,255,.4)}
 #sheet.kb #quick{display:grid;animation:pop .25s cubic-bezier(.3,1.5,.5,1)}
 #quick svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* the date looks like the other pop-up rows */
+#date{position:relative;-webkit-appearance:none;appearance:none;min-width:0;min-height:44px;padding:0 20px 0 0;border-radius:0;background:var(--ud) right center no-repeat;color:var(--muted);text-align:right;letter-spacing:-.43px}
+#date::-webkit-date-and-time-value{margin:0;text-align:right}
+#date::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0}
 </style>
 </head>
 <body>
@@ -468,7 +473,7 @@ nav svg{fill:currentColor;stroke:none}
 
 <div id="dim"></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
-  <div class="head"><button type="button" class="round" id="scan" aria-label="Сканувати чек" data-ic="Камера"></button><b id="sheetTitle">Витрата</b><button class="round" id="close" aria-label="Закрити" data-ic="Закрити"></button></div>
+  <div class="head"><button class="round" id="close" aria-label="Закрити" data-ic="Закрити"></button><b id="sheetTitle">Витрата</b><button type="button" class="round" id="scan" aria-label="Сканувати чек" data-ic="Камера"></button></div>
   <div id="body">
     <input id="shot" type="file" accept="image/*" hidden>
     <div class="amount"><input id="amtBtn" inputmode="decimal" placeholder="0" autocomplete="off" maxlength="24" aria-label="Сума"><label id="rateRow" hidden>1 EUR = <input id="rate" type="number" step="any" min="0" inputmode="decimal" aria-label="Курс за 1 EUR"><span id="rateLabel"></span></label></div>
@@ -1321,13 +1326,13 @@ const curCode=()=>{if(draft.cur!=='*')return draft.cur;const c=$('code').value.t
 function showAmount(){
   $('amtBtn').value=draft.expr;$('amtBtn').classList.toggle('has',!!draft.expr);
 }
-// The three currencies used most lately; any other one is picked with "+".
-function topCurs(){
+// The chosen currency comes first, then the ones used most lately; any other is picked with "+".
+function topCurs(first){
   const n={},since=new Date(Date.now()-90*864e5).toISOString().slice(0,10);for(const i of items)if(i.date>=since)n[i.cur]=(n[i.cur]||0)+1;
-  return[...new Set([...Object.keys(n).sort((a,b)=>n[b]-n[a]),'EUR','USD','THB'])].slice(0,3);
+  return[...new Set([...(first&&first!=='*'?[first]:[]),...Object.keys(n).sort((a,b)=>n[b]-n[a]),'EUR','USD','THB'])].slice(0,3);
 }
 function showCurs(){
-  const d=draft;d.curs??=topCurs();if(d.cur!=='*'&&!d.curs.includes(d.cur))d.curs=[...d.curs.slice(0,2),d.cur];
+  const d=draft;d.curs??=topCurs(d.cur);if(d.cur!=='*'&&!d.curs.includes(d.cur))d.curs=[...d.curs.slice(0,2),d.cur];
   $('curBtns').replaceChildren(...d.curs.map(c=>{const b=btn(c,()=>{draft.cur=$('curSel').value=c;showRate()},c===d.cur?'on':'');b.setAttribute('aria-pressed',c===d.cur);return b}));
   $('curMore').className=d.cur==='*'?'on':'';pill($('curSeg'),'cur');
 }
