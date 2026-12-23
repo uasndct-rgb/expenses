@@ -805,9 +805,9 @@ function budgetCard(m){
     const chart=el('div',null,'wchart'),bars=el('div',null,'wbars');
     const seg=(cls,from,to)=>{if(to<=from)return;const e=el('i',null,cls);e.style.left=from/all*100+'%';e.style.width=(to-from)/all*100+'%';bars.append(e)};
     seg('wfix',0,base);seg('wfree',base,base+Math.min(free,limit));if(over)seg('wfree hot',base+limit,base+free);chart.append(bars);if(fixed>0)chart.onclick=flip;
-    // The mark is the end of the budget when it is passed, otherwise where an even pace would be today.
+    // The mark is where an even pace would be today; past the budget the colours meet with no gap.
     const mark=x=>{const e=el('b',null,'wmark');e.style.left='clamp(1px,'+x*100+'%,calc(100% - 4px))';chart.append(e)};
-    if(over)mark((base+limit)/all);else if(m===now.slice(0,7)){const[y,n]=m.split('-').map(Number);mark((base+limit*Number(now.slice(8))/new Date(y,n,0).getDate())/all)}
+    if(!over&&m===now.slice(0,7)){const[y,n]=m.split('-').map(Number);mark((base+limit*Number(now.slice(8))/new Date(y,n,0).getDate())/all)}
     const note=el('div',null,'wnote');add(note,el('span',(over?'Перевитрачено ':'Залишилось ')+total(Math.abs(limit-free))+' / '+total(limit)));
     if(!over&&m===now.slice(0,7))add(note,el('b',total(perDay(m))+' на день'));
     add(c,note,chart);
