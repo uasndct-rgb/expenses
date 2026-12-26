@@ -475,26 +475,7 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 /* the keyboard is see-through: do not let the blue button shine from under it */
 .foot{transition:opacity .2s}
 #sheet.covered .foot{opacity:0;pointer-events:none}
-/* budget widget, from the Figma frame "Widget Container" */
-.widget{--g:#04de70;--cut:var(--card);--fix:#c9c9ce;--track:#f0f0f0;--tick:rgba(0,0,0,.1);padding:18px 16px;border-radius:27px;cursor:pointer}
-:root[data-theme=dark] .widget{--g:#04de70;--cut:#191919;--fix:#4a4a4d;--track:#292929;--tick:rgba(255,255,255,.12);background:linear-gradient(#1f1f1f,#121212)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .widget{--g:#04de70;--cut:#191919;--fix:#4a4a4d;--track:#292929;--tick:rgba(255,255,255,.12);background:linear-gradient(#1f1f1f,#121212)}}
-.wmonth{font-size:14px;line-height:17px;font-weight:510;letter-spacing:-.1px}
-.wmonth::first-letter{text-transform:uppercase}
-.wsum{margin-top:3px;font-size:24px;line-height:29px;font-weight:600;letter-spacing:-.3px}
-.wnote{margin-top:3px;font-size:12px;line-height:15px;letter-spacing:0;color:var(--muted)}
-.wset{margin-top:6px;min-height:36px;color:var(--tint)}
-.wchart{--c:var(--g);position:relative;height:40px;margin:12px 0 0;border-radius:8px;overflow:hidden;background:var(--track)}
-.hot{--c:#fe470a!important}
-.wbars,.wchart i{position:absolute;top:0;bottom:0;left:0}.wbars{right:0}
-.wchart i{min-width:2px;background:var(--c)}
-.wchart i:last-child{border-radius:0 9px 9px 0}
-.widget{position:relative}
-.wmust{position:absolute;top:14px;right:12px;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--track);font-size:13px;letter-spacing:0}
-.wmust .ic{width:17px;height:17px}.wmust.in{background:var(--fix)}
-.wmark{position:absolute;top:0;bottom:0;width:3px;background:var(--cut)}
-.wnote{display:flex;justify-content:space-between;gap:8px}.wnote b{font-weight:510;color:var(--ink)}
-@media (prefers-reduced-motion:no-preference){.enter .on .wbars{animation:wipe .9s cubic-bezier(.3,.7,.3,1) backwards}.enter .lline,.play .lline{animation:wipe .9s cubic-bezier(.3,.7,.3,1) backwards}}
+@media (prefers-reduced-motion:no-preference){.enter .on .run,.enter .lline,.play .lline{animation:wipe .9s cubic-bezier(.3,.7,.3,1) backwards}}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 .icname{width:min(280px,100%);text-align:center;font-size:20px;font-weight:600;min-height:44px}
 .icohead .muted{text-align:center;max-width:300px}
@@ -542,19 +523,102 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 #hints .cat{gap:5px;overflow:hidden;text-overflow:ellipsis}#hints .ic{width:17px;height:17px;flex:none}
 #hints button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 #splitCard>#parts:empty+.row,#splitCard #parts .field:first-child{border-top:0}
-header.bare{min-height:0;padding-bottom:0}
-.lims{margin-top:22px}.lims:empty{margin:0}.lims .card{padding:8px 16px}
-.lim{position:relative}
-.lopen{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:7px 12px;width:100%;padding:10px 0;text-align:left}
-.lopen .ic{grid-row:1/3;width:22px;height:22px}
-.lname{font-size:15px;line-height:20px;padding-right:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lline{display:flex;height:6px;border-radius:99px;overflow:hidden;background:var(--track)}
-.lline i{background:#04de70}.lline i.hot{background:#fe470a}
-.lleft{position:absolute;top:0;right:0;min-height:38px;padding:2px 0 0 16px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
-.over .lleft{color:#fe470a;font-weight:590}
+/* ===== the look of Apple Health: one colour per subject, white cards, a soft wash behind the page ===== */
+:root,:root[data-theme=light]{--num:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;--pure:100%;--fade:42%;--deep:55%;--deep2:30%}
+:root[data-theme=dark]{--pure:80%;--fade:48%;--deep:38%;--deep2:20%}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--pure:80%;--fade:48%;--deep:38%;--deep2:20%}}
+body{--w1:#ff9d8c;--w2:#a99cf0}
+body[data-tab=tx]{--w1:#7cc4ff;--w2:#8fe3d0}
+body[data-tab=rep]{--w1:#ffc46b;--w2:#f59ac0}
+body[data-tab=set]{--w1:#b9bccb;--w2:#cfd2dd}
+body[data-tab=cat]{--w1:var(--c);--w2:var(--c)}
+:root[data-theme=dark] body{--w1:#ff3d68;--w2:#7a5cff}
+:root[data-theme=dark] body[data-tab=tx]{--w1:#1f8fff;--w2:#18c9b8}
+:root[data-theme=dark] body[data-tab=rep]{--w1:#ff7a3c;--w2:#d13fa8}
+:root[data-theme=dark] body[data-tab=set]{--w1:#6f7fb0;--w2:#4d5680}
+:root[data-theme=dark] body[data-tab=cat]{--w1:var(--c);--w2:var(--c)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body{--w1:#ff3d68;--w2:#7a5cff}
+:root:not([data-theme=light]) body[data-tab=tx]{--w1:#1f8fff;--w2:#18c9b8}
+:root:not([data-theme=light]) body[data-tab=rep]{--w1:#ff7a3c;--w2:#d13fa8}
+:root:not([data-theme=light]) body[data-tab=set]{--w1:#6f7fb0;--w2:#4d5680}
+:root:not([data-theme=light]) body[data-tab=cat]{--w1:var(--c);--w2:var(--c)}}
+#q,.chips select,#view .wide{background-color:var(--card)}
+#view .card .wide{background-color:var(--fill)}
+#wash{position:fixed;inset:0 0 auto;height:380px;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--w1) var(--deep),var(--bg)),color-mix(in srgb,var(--w2) var(--deep2),var(--bg)) 45%,var(--bg))}
+.card,.fcard{border-radius:24px}
+.gh{margin:24px 4px 10px;font-size:21px;line-height:26px;font-weight:700;letter-spacing:-.5px;color:var(--ink)}
+.gh:first-child{margin-top:4px}
+.gh .chv{margin-left:7px;stroke:var(--muted)}
+.gh+.card:has(.stats),.gh+.card:has(.bar){padding:16px}
+.month b{font-weight:700}
+/* icons */
+.ico.tile,.crow .ico.tile{background:var(--c);color:#fff;border-radius:12px}
+.crow .ico.mini{width:30px;height:30px;border-radius:9px}
+.crow .ico.mini .ic{width:19px;height:19px}
+.catlist .crow:has(.mini)+.crow::before{left:46px}
+.cat .ic,#catIco{color:color-mix(in srgb,var(--c,var(--ink)) var(--pure),#fff)}
+.icobig{color:#fff!important;background:var(--c)!important}
+/* budget and limits */
+.widget{padding:15px 16px;cursor:pointer;display:flex;flex-direction:column;margin-bottom:0}
+.whead,.lim .cat{display:flex;align-items:center;gap:6px;font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.3px}
+.whead{color:#ff5a36}.whead .ic{width:19px;height:19px}
+.whead em{margin-left:auto;font-style:normal;font-weight:400;font-size:14px;color:var(--muted)}
+.wsay{margin-top:9px;font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.4px;text-wrap:pretty}
+.wtwo{display:flex;gap:32px;margin-top:12px}
+.wtwo small{display:flex;align-items:center;gap:5px;font-size:13px;line-height:17px;font-weight:600;color:var(--muted)}
+.wtwo small::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--third)}
+.wtwo b{display:block;font:700 27px/33px var(--num);letter-spacing:-.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wtwo i,.lsum i{font-style:normal;font-size:.6em;font-weight:600}
+.wtwo .spent small,.wtwo .spent b{color:#ff5a36}.wtwo .spent small::before{background:#ff5a36}
+.wchart{margin-top:auto;padding-top:10px}
+.wchart svg{display:block;width:100%;overflow:visible}
+.wchart .spent,.wchart .even{fill:none}.wchart .spent{stroke:#ff5a36;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.wchart .even{stroke:var(--third);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:.1 6}
+.wchart circle{fill:#ff5a36;stroke:var(--card);stroke-width:3}
+.wchart text{font-size:11px;font-weight:600;fill:var(--muted)}
+.wset{min-height:44px;color:var(--tint)}
+.wmust{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:10px 0 -10px;border-top:1px solid var(--sep);font-size:15px;text-align:left}
+.wmust .cat{gap:8px}.wmust .cat .ic{width:20px;height:20px}
+.wrent{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.sw{position:relative;flex:none;width:46px;height:28px;border-radius:99px;background:var(--track);transition:background .2s}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:transform .2s}
+.in .sw{background:var(--ok)}.in .sw::after{transform:translateX(18px)}
+.quick,.lims{margin-top:24px}.lims:empty{margin:0}
+.quick .gh,.lims .gh{margin-top:0}
+.gh+.card.lim,.card.lim{position:relative;padding:0;margin:0 0 10px}
+.lopen{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,128px);gap:8px 12px;align-items:end;width:100%;padding:14px 16px 16px;text-align:left}
+.lim .cat{grid-column:1/3;padding-right:150px;color:color-mix(in srgb,var(--c) var(--pure),#fff)}
+.lim .cat .ic{width:19px;height:19px}
+.lsum b{font:700 27px/32px var(--num);letter-spacing:-.5px}
+.lsum>span{display:inline-block;margin-left:6px;font-size:14px;color:var(--muted);white-space:nowrap}
+.lbars{display:flex;align-items:flex-end;gap:3px;height:38px}
+.lbars i{flex:1;min-height:4px;border-radius:3px;background:color-mix(in srgb,var(--c) var(--fade),transparent)}
+.lbars .now{background:var(--c)}.lbars .later{background:var(--track)}
+.lline{display:flex;gap:2px;height:6px;border-radius:99px;overflow:hidden;background:var(--track)}
+.lopen .lline{grid-column:1/3;margin-top:4px}
+.lline i{background:var(--c,#28b84f);border-radius:0 2px 2px 0}.lline i.hot{background:#ff3b30;border-radius:2px 0 0 2px}
+.lleft{position:absolute;top:2px;right:0;min-height:44px;padding:0 16px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.over .lleft,.brow .bad{color:var(--bad)}.over .lleft{font-weight:590}
+.pace{position:relative;margin:10px 0 8px}.pace em{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:2px;background:var(--ink);opacity:.35}
+.brow .bad{font-size:14px}
+.qtile{border-radius:22px}.qtile .ico{width:42px;height:42px}
+.qtile .info div{font-weight:600}
+/* numbers */
+.stats b,.ring text[font-weight="700"],#amtBtn,.big{font-family:var(--num)}
+.stats b{font-size:24px;line-height:30px;font-weight:700;letter-spacing:-.4px}
+.day{margin:20px 4px 8px;font-size:15px}.day span:first-child{font-weight:600;color:var(--ink)}
+.day span:first-child::first-letter{text-transform:uppercase}
+.hist span{border-radius:7px;overflow:hidden;background:var(--track)}
+.hist i{border-radius:7px;background:color-mix(in srgb,var(--c,#ff8a1f) var(--fade),transparent)}
+.hist .on i{background:var(--c,#ff8a1f)}
+.bar{height:6px}.bar i{background:#ff8a1f}
+#hints button[aria-pressed=true]{background:var(--c);color:#fff}#hints button[aria-pressed=true] .ic{color:#fff}
+nav button.on{color:#ff375f}
+.icogrid .ico.on{background:var(--c)!important;color:#fff!important}
 </style>
 </head>
 <body>
+<div id="wash"></div>
 <div id="scroll">
 <div id="top"></div>
 <header><b id="title"></b></header>
@@ -744,7 +808,11 @@ const BOLD={
 const ICONS={"Home": "Home 2", "Groceries": "Cart Large 2", "Coffee": "Cup Hot", "Eating out": "Chef Hat", "bar": "Wineglass Triangle", "Sigarettes": "Fire Minimalistic", "Transport": "Bus", "Relocate": "Box", "Malish": "Heart", "Electronics": "Laptop Minimalistic", "Digital": "Cloud", "Housekeeping": "Broom", "Health": "Pill", "Entertainment": "Clapperboard Play", "Shopping": "Bag 4", "Other": "Question Circle", "Travel": "Suitcase Tag", "Fish": "Water", "Impulse": "Bolt", "Family care": "Users Group Two Rounded", "Fees": "Banknote", "Mobile": "Smartphone", "Clothing": "T-shirt", "Charity": "Hand Heart", "Gifts": "Gift", "Bills": "Bill List"};
 const OLD_CAT={'Еда':'Groceries','Транспорт':'Transport','Жильё':'Home','Здоровье':'Health','Развлечения':'Entertainment','Покупки':'Shopping','Прочее':'Other'};
 const OLD_WALLET={'Наличные':'Cash','Карта':'Card','Банк':'Bank'};
-const COLORS=['#3f59b0','#559cb3','#5cb07d','#8db34c','#bac873','#e0c662','#f0bd55','#e09479','#ea7065','#e84c60','#a48d86','#7d68b8','#c06aa8','#8f9aa6'];
+// One colour per category, the same in icons, charts and reports. A renamed category keeps its colour, an own one gets a steady one.
+const HUES={Home:'#5856d6',Groceries:'#28b84f',Coffee:'#b0733d','Eating out':'#ff8a1f',bar:'#a94be0',Sigarettes:'#e0408f',Transport:'#1ba7e0',Relocate:'#92795f',Malish:'#ff6b9d',Electronics:'#3a6ff0',Digital:'#12b0a6',Housekeeping:'#7ab83a',Health:'#ef5f67',Entertainment:'#8a5cf6',Shopping:'#f0b000',Other:'#8e8e93',Travel:'#0e93a8',Fish:'#2b7fb8',Impulse:'#f5a300','Family care':'#d97350',Fees:'#6f8f4e',Mobile:'#00a5c2',Clothing:'#7b74f0',Charity:'#c65d7b',Gifts:'#c94fc9',Bills:'#64748b'};
+const MORE=['#12b0a6','#f5a300','#8a5cf6','#2b7fb8','#d97350','#7ab83a','#c94fc9','#00a5c2'];
+const hueOf=c=>HUES[c]||HUES[Object.keys(HUES).find(k=>cfg.alias[k]===c)]||MORE[[...String(c)].reduce((n,x)=>(n*31+x.codePointAt(0))%9973,7)%MORE.length];
+const tint=(e,c)=>{e.style.setProperty('--c',c);return e};
 const DEFAULT={base:'EUR',rules:'',recurring:[],icons:{},lang:'uk',theme:'',defWallet:'',defCur:'',recent:5,presets:[],cents:false,hide:false,budget:0,limits:{},cats:[],alias:{},gone:[],fixed:['Home'],ringPct:false,rates:{USD:1.07,UAH:48.6},wallets:[{id:'cash',name:'Cash'},{id:'card',name:'Card'},{id:'bank',name:'Bank'}]};
 const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 const TABS=[['dash','Головна','Дашборд'],['tx','Транзакції','Bill List'],['rep','Звіти'],['set','Параметри']];
@@ -803,7 +871,9 @@ async function drain(){
 const canAdd=()=>ready()||warm&&navigator.onLine;
 const waitLive=async()=>{for(let i=0;i<150&&!ready();i++)await new Promise(ok=>setTimeout(ok,100));return ready()};
 const rateOf=c=>c==='EUR'?1:cfg.rates[c];
-const money=(n,c,d)=>{if(cfg.hide)return'•••';try{return new Intl.NumberFormat('uk-UA',{style:'currency',currency:c,currencyDisplay:'narrowSymbol',...(d===0?{maximumFractionDigits:0,minimumFractionDigits:0}:{})}).format(n)}catch(e){return n.toFixed(d===0?0:2)+' '+c}};
+// Making a formatter is slow, so each is made once.
+const formats={};
+const money=(n,c,d)=>{if(cfg.hide)return'•••';try{return(formats[c+(d===0?0:'')]||=new Intl.NumberFormat('uk-UA',{style:'currency',currency:c,currencyDisplay:'narrowSymbol',...(d===0?{maximumFractionDigits:0,minimumFractionDigits:0}:{})})).format(n)}catch(e){return n.toFixed(d===0?0:2)+' '+c}};
 // Amounts in EUR use the rate saved with each expense.
 const eurOf=(i,a=i.amount)=>{const r=i.cur==='EUR'?1:i.r||rateOf(i.cur);return r?a/r:0};
 const inBase=(i,a=i.amount)=>eurOf(i,a)*(cfg.base==='EUR'?1:i.usd||cfg.rates.USD);
@@ -811,7 +881,12 @@ const fromEur=e=>cfg.base==='EUR'?e:e*cfg.rates.USD;
 const total=(e)=>money(e,cfg.base,cfg.cents?2:0);
 const avg=v=>v&&v<10?money(v,cfg.base,2):total(v);
 const sum=l=>l.reduce((s,i)=>s+inBase(i),0);
-const inMonth=m=>items.filter(i=>String(i.date).startsWith(m));
+// Expenses by month, sorted out once for every new list.
+let monthsOf=null,byMonth={};
+function inMonth(m){
+  if(monthsOf!==items){monthsOf=items;byMonth={};for(const i of items)(byMonth[String(i.date).slice(0,7)]||=[]).push(i)}
+  return byMonth[m]||[];
+}
 const partsOf=i=>{const p=Array.isArray(i.parts)?i.parts:[];const rest=i.amount-p.reduce((s,x)=>s+x.amount,0);return[{cat:i.cat,amount:rest},...p]};
 function byCat(list){const m={};for(const i of list)for(const p of partsOf(i))m[p.cat]=(m[p.cat]||0)+inBase(i,p.amount);return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 // Renamed and removed categories: old name -> current name. Receipts and imports still use the old names.
@@ -827,7 +902,8 @@ const allStyle=()=>cfg.iconStyle==='bold'?'bold':'line';
 const styleOf=c=>{const t=String(cfg.icons?.[c]||'').split('|')[1];return t==='bold'||t==='line'?t:allStyle()};
 function ic(name,style){const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(s.namespaceURI,'path');s.setAttribute('viewBox','0 0 24 24');const full=(style||allStyle())==='bold'&&(BOLD[name]||BOLDUI[name]);s.setAttribute('class',full?'ic full':'ic');s.setAttribute('aria-hidden','true');p.setAttribute('d',full||SOLAR[name]);s.append(p);return s}
 const icon=c=>ic(iconOf(c),styleOf(c));
-const catLabel=(c,text=c)=>{const e=el('span',null,'cat');e.append(icon(c),text);return e};
+const tile=(c,cls='')=>tint(el('div',icon(c),'ico tile'+cls),hueOf(c));
+const catLabel=(c,text=c)=>{const e=tint(el('span',null,'cat'),hueOf(c));e.append(icon(c),text);return e};
 const wallet=id=>cfg.wallets.find(w=>w.id===id)||cfg.wallets[0];
 const wName=w=>OLD_WALLET[w.name]||w.name;
 // Entries are kept by currency now; older ones still carry the account they were saved with.
@@ -862,7 +938,7 @@ function budgetSlides(now){
   for(let m=first;m<=now;m=addMonths(m,1)){const c=budgetCard(m);c.dataset.m=m;c.classList.toggle('on',m===(slideM||now));box.append(c)}
   box.onscroll=()=>{if(!box.clientWidth)return;const c=box.children[Math.round(box.scrollLeft/(box.lastChild.offsetLeft-box.firstChild.offsetLeft)*(box.children.length-1))];if(!c||c.classList.contains('on'))return;
     // The limits below follow the month in view, their lines grow from zero.
-    slideM=c.dataset.m===now?'':c.dataset.m;for(const e of box.children)e.classList.remove('on');c.classList.add('on');countUp(c);const l=limitsCard(c.dataset.m);l.classList.add('play');chevrons(l);$('lims')?.replaceWith(l)};
+    slideM=c.dataset.m===now?'':c.dataset.m;for(const e of box.children)e.classList.remove('on');c.classList.add('on');countUp(c);const l=limitsCard(c.dataset.m);l.classList.add('play');chevrons(l);$('lims')?.replaceWith(l);$('title').textContent=monthTitle(c.dataset.m)};
   return box;
 }
 let showMust=false;
@@ -874,51 +950,73 @@ function perDay(m,withRent){
   const due=(cfg.recurring||[]).filter(r=>r.next.slice(0,7)<=m&&(withRent||!cfg.fixed.includes(r.cat))).reduce((a,r)=>a+fromEur(eurOf({amount:r.amount,cur:r.cur})),0);
   return Math.max(0,fromEur(cfg.budget)-(withRent?sum(inMonth(m)):freeSum(m))-due)/days;
 }
-// The amount counts up while the bar fills.
+const monthTitle=m=>{const t=new Date(m+'-15').toLocaleDateString('uk-UA',{month:'long'});return t[0].toUpperCase()+t.slice(1)+(m.slice(0,4)===todayStr().slice(0,4)?'':' '+m.slice(0,4))};
+// A large number with a small currency sign.
+function setSum(e,v){const m=/^(.*\d)(\D+)$/.exec(total(v));e.replaceChildren(m?m[1]:total(v),...(m?[el('i',m[2])]:[]));return e}
+// The amount counts up while the line is drawn.
 function countUp(c){
   const e=c?.querySelector('.wsum'),v=Number(e?.dataset.v);if(!v||calm.matches||cfg.hide)return;
-  const t0=performance.now(),step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/900));e.textContent=total(k<1?v*(1-(1-k)**3):v);if(k<1&&e.isConnected)requestAnimationFrame(step)};
+  const t0=performance.now(),step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/900));setSum(e,k<1?v*(1-(1-k)**3):v);if(k<1&&e.isConnected)requestAnimationFrame(step)};
   e.setAttribute('aria-label',total(v));step(t0);
 }
+// Spending by days, added up, against an even pace that ends at the budget.
+function paceChart(m,withRent,limit){
+  const[y,n]=m.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),upTo=m===now.slice(0,7)?Number(now.slice(8)):days,W=329,H=112,byDay=Array(days+1).fill(0);
+  for(const i of inMonth(m))for(const p of partsOf(i))if(withRent||!cfg.fixed.includes(p.cat))byDay[Math.min(days,Number(String(i.date).slice(8))||1)]+=inBase(i,p.amount);
+  const pts=[[0,0]];let sum=0;for(let d=1;d<=upTo;d++){sum+=byDay[d];pts.push([d/days*W,sum])}
+  const max=Math.max(sum,limit,1)*1.08,Y=v=>(H-2-v/max*(H-10)).toFixed(1),line='M'+pts.map(p=>p[0].toFixed(1)+' '+Y(p[1])).join('L'),[x,v]=pts.at(-1),e=el('div',null,'wchart');
+  e.innerHTML='<svg viewBox="0 0 329 131" aria-hidden="true"><defs><linearGradient id="wf'+m+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff5a36" stop-opacity=".3"/><stop offset="1" stop-color="#ff5a36" stop-opacity="0"/></linearGradient></defs>'+
+    (limit?'<path class="even" d="M0 '+Y(0)+'L329 '+Y(limit)+'"/>':'')+'<g class="run"><path d="'+line+'L'+x.toFixed(1)+' '+H+'L0 '+H+'Z" fill="url(#wf'+m+')"/><path class="spent" d="'+line+'"/></g><circle cx="'+Math.min(W-7,x).toFixed(1)+'" cy="'+Y(v)+'" r="6"/>'+
+    [1,10,20,days].map((d,k)=>'<text y="129" x="'+(k===3?W:(d-1)/days*W).toFixed(1)+'"'+(k===3?' text-anchor="end"':'')+'>'+d+'</text>').join('')+'</svg>';
+  return e;
+}
 function budgetCard(m){
-  // Obligatory spending (rent) is outside the budget. A tap on its amount or on the bar counts it in everywhere.
-  const by=Object.fromEntries(byCat(inMonth(m))),now=todayStr(),must=mustOf(by),fixed=must.reduce((n,k)=>n+by[k],0),free=sum(inMonth(m))-fixed;
-  const withRent=showMust&&fixed>0,spent=free+(withRent?fixed:0),limit=fromEur(cfg.budget),c=el('section',null,'card widget on');
+  // Obligatory spending (rent) is outside the budget. The switch counts it in everywhere.
+  const by=Object.fromEntries(byCat(inMonth(m))),now=todayStr(),live=m===now.slice(0,7),must=mustOf(by),fixed=must.reduce((n,k)=>n+by[k],0),free=sum(inMonth(m))-fixed;
+  const withRent=showMust&&fixed>0,spent=free+(withRent?fixed:0),limit=fromEur(cfg.budget),over=spent>limit,c=el('section',null,'card widget on');
   const flip=e=>{e.stopPropagation();showMust=!showMust;render();countUp($('view').querySelector('.widget.on'))};
-  c.tabIndex=0;c.setAttribute('aria-label','Місячний бюджет');c.onclick=()=>{month=m;go('bud')};
-  add(c,el('div',new Date(m+'-15').toLocaleDateString('uk-UA',{month:'long'})+(m.slice(0,4)===now.slice(0,4)?'':' '+m.slice(0,4)),'wmonth'),el('div',total(spent),'wsum'));
-  c.querySelector('.wsum').dataset.v=spent;
-  if(fixed>0){const b=btn(null,flip,'wmust'+(withRent?' in':''));b.setAttribute('aria-pressed',withRent);b.setAttribute('aria-label',must.join(', ')+': '+total(fixed));add(b,icon(must[0]),el('span',(withRent?'':'+ ')+total(fixed)));c.append(b)}
+  c.tabIndex=0;c.setAttribute('aria-label','Бюджет, '+monthTitle(m));c.onclick=()=>{month=m;go('bud')};
+  const head=add(el('div',null,'whead'),ic('Звіти'),el('span','Бюджет'));if(live)head.append(el('em','сьогодні '+total(sum(items.filter(i=>i.date===now)))));
+  c.append(head);
   if(limit){
-    const over=spent>limit,all=Math.max(limit,spent);
-    const chart=el('div',null,'wchart'),bars=el('div',null,'wbars');
-    const seg=(cls,from,to)=>{if(to<=from)return;const e=el('i',null,cls);e.style.left=from/all*100+'%';e.style.width=(to-from)/all*100+'%';bars.append(e)};
-    seg('wfree',0,Math.min(spent,limit));if(over)seg('wfree hot',limit,spent);chart.append(bars);if(fixed>0)chart.onclick=flip;
-    // The mark is where an even pace would be today; past the budget the colours meet with no gap.
-    const mark=x=>{const e=el('b',null,'wmark');e.style.left='clamp(1px,'+x*100+'%,calc(100% - 4px))';chart.append(e)};
-    if(!over&&m===now.slice(0,7)){const[y,n]=m.split('-').map(Number);mark(Number(now.slice(8))/new Date(y,n,0).getDate())}
-    const note=el('div',null,'wnote');add(note,el('span',(over?'Перевитрачено ':'Залишилось ')+total(Math.abs(limit-spent))+' / '+total(limit)));
-    if(!over&&m===now.slice(0,7))add(note,el('b',total(perDay(m,withRent))+' на день'));
-    add(c,note,chart);
-  }else c.append(btn('Встановити бюджет',e=>{e.stopPropagation();budEdit=true;month=m;go('bud')},'wset'));
+    const[y,n]=m.split('-').map(Number),days=new Date(y,n,0).getDate(),day=Number(now.slice(8)),left=total(limit-spent);
+    c.append(el('div',over?'Ви витратили на '+total(spent-limit)+' більше, ніж планували'+(live?' на місяць.':'.'):!live?'Ви вклалися в бюджет, залишилось '+left+'.':
+      (spent>limit*day/days?'Темп вищий за план. ':'Усе за планом. ')+'Залишилось '+left+(day<days?', по '+total(perDay(m,withRent))+' на день.':' на сьогодні.'),'wsay'));
+  }
+  const two=el('div',null,'wtwo'),col=(name,v,cls)=>{const d=el('div',null,cls),b=setSum(el('b'),v);add(d,el('small',name),b);two.append(d);return b};
+  const big=col('Витрачено',spent,'spent');big.className='wsum';big.dataset.v=spent;if(limit)col('Бюджет',limit);
+  add(c,two,paceChart(m,withRent,limit));
+  if(!limit)c.append(btn('Встановити бюджет',e=>{e.stopPropagation();budEdit=true;month=m;go('bud')},'wset'));
+  if(fixed>0){const b=btn(null,flip,'wmust'+(withRent?' in':''));b.setAttribute('role','switch');b.setAttribute('aria-checked',withRent);b.setAttribute('aria-label','Враховувати '+must.join(', ')+': '+total(fixed));add(b,catLabel(must[0],'Враховувати '+must.join(', ')),el('span',total(fixed),'wrent'),el('i',null,'sw'));c.append(b)}
   return c;
+}
+// Green or the colour of the category up to the limit, red beyond it; past the limit the whole line is what was spent.
+function limitLine(spent,limit){
+  const e=el('span',null,'lline'),part=(v,cls)=>{const i=el('i',null,cls);i.style.width=v*100+'%';e.append(i)};
+  part(spent>limit?limit/spent:spent/limit,'');if(spent>limit)part(1-limit/spent,'hot');return e;
+}
+// Two days per bar; the one with today stands out.
+function dayBars(m,k){
+  const[y,n]=m.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),day=m===now.slice(0,7)?Number(now.slice(8)):0,v=Array(Math.ceil(days/2)).fill(0),e=el('span',null,'lbars');
+  for(const i of inMonth(m))for(const p of partsOf(i))if(p.cat===k)v[Math.min(v.length-1,Math.floor((Number(String(i.date).slice(8))-1)/2))]+=inBase(i,p.amount);
+  const max=Math.max(...v,1),cur=Math.floor((day-1)/2);
+  v.forEach((x,n)=>{const i=el('i',null,day&&n>cur?'later':day&&n===cur?'now':'');i.style.height=x/max*100+'%';e.append(i)});return e;
 }
 // The categories closest to their limits, for the month shown above. All that went over are listed, and at least five.
 function limitsCard(m){
   const by=Object.fromEntries(byCat(inMonth(m))),box=el('section',null,'lims'),now=todayStr().slice(0,7);box.id='lims';
   const all=Object.keys(cfg.limits).filter(k=>cfg.limits[k]>0).map(k=>({k,spent:by[k]||0,limit:fromEur(cfg.limits[k])})).sort((a,b)=>b.spent/b.limit-a.spent/a.limit);
   if(!all.length)return box;
-  const h=el('h2','Ліміти'+(m===now?'':', '+new Date(m+'-15').toLocaleDateString('uk-UA',{month:'long'}))+' ›','gh link'),c=el('div',null,'card');
-  h.onclick=()=>{month=m;go('bud')};
+  const h=el('h2','Ліміти'+(m===now?'':', '+new Date(m+'-15').toLocaleDateString('uk-UA',{month:'long'}))+' ›','gh link');
+  h.onclick=()=>{month=m;go('bud')};box.append(h);
   for(const{k,spent,limit}of all.slice(0,Math.max(5,all.filter(x=>x.spent>x.limit).length))){
-    const over=spent>limit,pc=Math.round(spent/limit*100)+'%',row=el('div',null,'lim'+(over?' over':'')),line=el('span',null,'lline'),part=(v,cls)=>{const e=el('i',null,cls);e.style.width=v*100+'%';line.append(e)};
-    // Past the limit the whole line is what was spent: green up to the limit, red beyond it.
-    part(over?limit/spent:spent/limit,'');if(over)part(1-limit/spent,'hot');
+    const over=spent>limit,pc=Math.round(spent/limit*100)+'%',row=tint(el('div',null,'card lim'+(over?' over':'')),hueOf(k)),sums=el('span',null,'lsum');
     const open=btn(null,()=>{month=m;repPer='m';repCat=k;repAcc=repCur='';go('rep')},'lopen');open.setAttribute('aria-label',k+': '+pc+' ліміту');
-    const left=btn(cfg.ringPct?pc:(over?'+':'ще ')+money(Math.abs(limit-spent),cfg.base,0),()=>{if(!ready())return;cfg.ringPct=!cfg.ringPct;saveCfg();render()},'lleft');
-    c.append(add(row,add(open,icon(k),el('span',k,'lname'),line),left));
+    add(sums,setSum(el('b'),spent),el('span','з '+total(limit)));add(open,catLabel(k),sums,dayBars(m,k),limitLine(spent,limit));
+    const left=btn(cfg.ringPct?pc:over?'+'+money(spent-limit,cfg.base,0)+' понад ліміт':'ще '+money(limit-spent,cfg.base,0),()=>{if(!ready())return;cfg.ringPct=!cfg.ringPct;saveCfg();render()},'lleft');
+    box.append(add(row,open,left));
   }
-  return add(box,h,c);
+  return box;
 }
 const sortTx=l=>[...l].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
 // Tapping a ring segment shows its category and amount. The segment is found by angle, so gaps do not matter.
@@ -952,7 +1050,7 @@ function txRow(it){
   const names=partsOf(it).map(p=>p.cat).join(', ');
   add(info,el('div',it.note||names),el('small',[it.note&&names,accName(it),String(it.date).slice(5).split('-').reverse().join('.')].filter(Boolean).join(' · ')));
   if(it.cur!==cfg.base)amt.append(el('small',money(it.amount,it.cur)));
-  add(b,el('div',Array.isArray(it.parts)&&it.parts.length?ic('Розділити'):icon(it.cat),'ico'),info,amt);return b;
+  const mark=tile(it.cat);if(Array.isArray(it.parts)&&it.parts.length)mark.replaceChildren(ic('Розділити'));add(b,mark,info,amt);return b;
 }
 function txCard(title,list){
   const c=card(title),sorted=sortTx(list);
@@ -1003,7 +1101,7 @@ function quickCard(){
     const done=quickDone===x.id,b=btn(null,()=>x.amount?quickAdd(x):openSheet(null,null,null,x),'qtile'+(done?' done':'')),info=el('div',null,'info');
     add(info,el('div',x.name||x.cat),el('small',presetSum(x)));
     b.disabled=!canAdd();b.setAttribute('aria-label','Додати: '+(x.name||x.cat)+(x.amount?', '+money(x.amount,x.cur):''));
-    const ico=el('div',null,'ico');if(done)ico.innerHTML='<svg viewBox="0 0 24 24" class="tick"><path d="m6 12.5 4 4 8-9"/></svg>';else ico.append(icon(x.cat));
+    const ico=tile(x.cat);if(done)ico.innerHTML='<svg viewBox="0 0 24 24" class="tick"><path d="m6 12.5 4 4 8-9"/></svg>';
     grid.append(add(b,ico,info));
   }
   if(!list.length){
@@ -1064,7 +1162,7 @@ const VIEWS={
     const sumV=l=>l.reduce((s,i)=>s+val(i),0);
     const base=within(...range),list=base.filter(has),spent=sumV(list);
     const label=repPer==='all'?'Увесь час':repPer==='y'?month.slice(0,4)+' рік':repPer==='q'?monthName(range[0],true)+' – '+monthName(month,true)+' '+month.slice(0,4):monthName(month);
-    const all=byCat(base),allSum=all.reduce((s,x)=>s+x[1],0),colorOf=n=>COLORS[n%COLORS.length];
+    const all=byCat(base),allSum=all.reduce((s,x)=>s+x[1],0);
 
     const chips=el('div',null,'chips'),sel=(name,opts,value,set)=>{const e=el('select');e.setAttribute('aria-label',name);options(e,opts,value);e.onchange=()=>{set(e.value);render()};chips.append(e)};
     sel('Період',[['m','Місяць'],['q','3 місяці'],['y','Рік'],['all','Увесь час']],repPer,v=>repPer=v);
@@ -1074,7 +1172,7 @@ const VIEWS={
     const nav=el('div',null,'month');
     if(step)add(nav,btn('‹',()=>{month=addMonths(month,-step);render();enter()}),el('b',label),btn('›',()=>{month=addMonths(month,step);render();enter()}));else nav.append(el('b',label));
 
-    const shown=all.map((x,n)=>[...x,colorOf(n)]).filter(x=>!repCat||x[0]===repCat),shownSum=shown.reduce((s,x)=>s+x[1],0);
+    const shown=all.map(x=>[...x,hueOf(x[0])]).filter(x=>!repCat||x[0]===repCat),shownSum=shown.reduce((s,x)=>s+x[1],0);
     const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg'),len=2*Math.PI*100;
     svg.setAttribute('viewBox','0 0 240 240');svg.setAttribute('class','ring');
     const node=(tag,attrs)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);svg.append(e);return e};
@@ -1089,7 +1187,7 @@ const VIEWS={
     const first=[month,addMonths(now,-8),firstM].sort()[0],end=month>now?month:now,ms=[];
     for(let m=first;m<=end&&ms.length<240;m=addMonths(m,1))ms.push(m);
     const vals=ms.map(m=>sumV(within(m,m).filter(has))),max=Math.max(...vals,1);
-    const hist=el('div',null,'hist');
+    const hist=el('div',null,'hist');if(repCat)tint(hist,hueOf(repCat));
     ms.forEach((m,n)=>{const b=btn(null,()=>{month=m;repPer='m';histTap=true;render()},m>=range[0]&&m<=range[1]?'on':''),track=el('span'),fill=el('i');fill.style.height=vals[n]/max*100+'%';track.append(fill);add(b,track,el('small',monthName(m,true).replace('.','')+(m.endsWith('-01')?' '+m.slice(2,4):'')));b.setAttribute('aria-label',monthName(m)+' '+total(vals[n]));hist.append(b)});
     // Keep the strip where it was; move it only to reveal a month chosen elsewhere.
     const was=$('view').querySelector('.hist')?.scrollLeft,tapped=histTap;histTap=false;
@@ -1124,9 +1222,9 @@ const VIEWS={
     stats.append(grid);
 
     const catList=el('section',null,'card catlist');
-    const row=(name,color,pct,v,key)=>{const b=btn(null,()=>{repCat=key;render()},'crow'+(key&&key===repCat?' on':'')),lab=el('span',name+(pct?': ':''));if(pct)lab.append(el('em',pct));if(color){const sq=el('i');sq.style.background=color;b.append(sq)}add(b,lab,el('b',total(v)+' ›'));catList.append(b)};
-    row('Всі витрати','','',allSum,'');
-    all.forEach(([name,v],n)=>row(name,colorOf(n),v/allSum<.01?'<1%':Math.round(v/allSum*100)+'%',v,name));
+    const row=(name,pct,v,key)=>{const b=btn(null,()=>{repCat=key;render()},'crow'+(key&&key===repCat?' on':'')),lab=el('span',name+(pct?': ':''));if(pct)lab.append(el('em',pct));if(key)b.append(tile(key,' mini'));add(b,lab,el('b',total(v)+' ›'));catList.append(b)};
+    row('Всі витрати','',allSum,'');
+    all.forEach(([name,v])=>row(name,v/allSum<.01?'<1%':Math.round(v/allSum*100)+'%',v,name));
 
     const out=[chips,nav,ringBox,hist,stats,catList];
     const lines=(title,rows)=>{if(!rows.length)return;const c=card(title);for(const[name,sub,value,cls]of rows){const r=el('div',null,'line'),a=el('span',name);if(sub)add(a,el('br'),el('small',sub));add(r,a,el('b',value,cls));c.append(r)}out.push(c)};
@@ -1147,7 +1245,7 @@ const VIEWS={
       const big=card('Найбільші витрати');[...list].sort((a,b)=>val(b)-val(a)).slice(0,5).forEach(i=>big.append(txRow(i)));out.push(big);
     }
     const tx=txCard('Транзакції'+(repCat?': '+repCat:''),sortTx(list).slice(0,30));
-    if(list.length>30)tx.append(el('div','Показано 30 з '+list.length+'. Усі є в списку транзакцій на головній.','muted'));
+    if(list.length>30)tx.append(el('div','Показано 30 з '+list.length+'. Усі є на екрані «Транзакції».','muted'));
     out.push(tx);
     return out;
   },
@@ -1156,12 +1254,12 @@ const VIEWS={
     add(top1,btn('‹',()=>{budEdit=false;go('dash')},'round'),btn(budEdit?'Готово':'Редагувати',()=>{document.activeElement?.blur();budEdit=!budEdit;render()},'primary'));
     const spent=Object.fromEntries(byCat(inMonth(month))),toEur=v=>cfg.base==='EUR'?v:v/cfg.rates.USD,plain=v=>v?Math.round(fromEur(v)*100)/100:'';
     const now=todayStr(),[y,m]=month.split('-').map(Number),today=month===now.slice(0,7)?Number(now.slice(8))/new Date(y,m,0).getDate():0;
-    const line=(label,v,lim)=>{
-      const d=el('div',null,'brow'),top=el('div',null,'spread'),nums=el('span');
+    const line=(label,v,lim,hue='#28b84f')=>{
+      const d=tint(el('div',null,'brow'),hue),top=el('div',null,'spread'),nums=el('span');
       add(nums,el('b',total(v)),lim?el('span',' / '+total(lim),'muted'):null);add(top,el('span',label),nums);d.append(top);
-      if(lim){const over=v>lim,meter=el('div',null,'meter'+(over?' over':'')),fill=el('i');fill.style.width=Math.min(1,over?(v-lim)/lim:v/lim)*100+'%';meter.append(fill);
-        if(today){const tick=el('em');tick.style.left=today*100+'%';meter.append(tick)}
-        add(d,meter,el('div',total(Math.abs(lim-v))+(over?' перевитрачено':' доступно'),'muted'))}
+      if(lim){const over=v>lim,pace=add(el('div',null,'pace'),limitLine(v,lim));
+        if(today&&!over){const tick=el('em');tick.style.left=today*100+'%';pace.append(tick)}
+        add(d,pace,el('div',total(Math.abs(lim-v))+(over?' понад ліміт':' доступно'),over?'bad':'muted'))}
       return d;
     };
     const sumCard=card('Загальний бюджет');
@@ -1171,7 +1269,7 @@ const VIEWS={
     if(budEdit){cats().forEach(k=>c.append(field(catLabel(k),plain(cfg.limits[k]),v=>{if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]})))}
     else{const keys=Object.keys(cfg.limits).filter(k=>cfg.limits[k]>0);
       if(!keys.length)c.append(el('div','Натисніть «Редагувати», щоб задати ліміти','muted'));
-      keys.forEach(k=>c.append(line(catLabel(k),spent[k]||0,fromEur(cfg.limits[k]))))}
+      keys.forEach(k=>c.append(line(catLabel(k),spent[k]||0,fromEur(cfg.limits[k]),hueOf(k))))}
     return[top1,monthNav(),sumCard,c];
   },
   cats(){
@@ -1200,7 +1298,7 @@ const VIEWS={
     nm.id='catName';nm.maxLength=30;nm.value=icoName??icoCat;nm.autocomplete='off';nm.enterKeyHint='done';nm.setAttribute('aria-label','Назва категорії');
     const check=()=>{const b=nameBad();bad.textContent=b;bad.hidden=!b;ok.disabled=!ready()||!!b||(sel===now&&style===was&&nm.value.trim()===icoCat&&(icoFix??isFix)===isFix)};
     nm.oninput=()=>{icoName=nm.value;check()};nm.onkeydown=e=>{if(e.key==='Enter')nm.blur()};check();
-    add(head,el('div',ic(sel,style),'icobig'),nm,bad);
+    add(head,tint(el('div',ic(sel,style),'icobig'),hueOf(icoCat)),nm,bad);
     const seg=el('div',null,'seg');for(const[v,t]of[['line','Контурні'],['bold','Залиті']]){const b=btn(t,()=>{icoStyle=v;render()},v===style?'on':'');b.setAttribute('aria-pressed',v===style);seg.append(b)}
     const grid=card();grid.classList.add('icogrid');
     for(const n of [...new Set([std,...PICK])]){const b=btn(ic(n,style),()=>{icoPick=n;render()},'ico'+(n===sel?' on':''));b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',n===sel);grid.append(b)}
@@ -1226,7 +1324,7 @@ const VIEWS={
     for(const r of rules){
       const b=btn(null,()=>openSheet(null,null,r),'tx'),info=el('div',null,'info'),amt=el('div',money(r.amount,r.cur),'amt');
       add(info,el('div',r.name),el('small',(r.every===12?'Щороку':'Щомісяця')+(r.auto?' · додається сам':' · нагадування')));
-      amt.append(el('small',r.next.split('-').reverse().join('.')));l.append(add(b,el('div',icon(r.cat),'ico'),info,amt));
+      amt.append(el('small',r.next.split('-').reverse().join('.')));l.append(add(b,tile(r.cat),info,amt));
     }
     if(rules.length)out.push(l);else out.push(add(card(),el('div','Оренда, підписки, звʼязок: додайте платіж, і застосунок нагадає про нього або додасть сам.','muted')));
     const plus=btn('Додати платіж',()=>openSheet(null,null,{}),'wide');plus.disabled=!ready();out.push(plus);
@@ -1236,7 +1334,7 @@ const VIEWS={
     const top=el('div',null,'spread topbar');add(top,btn('‹',()=>go(quickFrom),'round'));
     const row=(x,sub,side)=>{
       const d=el('div',null,'prow'),b=btn(null,()=>openSheet(null,null,null,{...x,pre:x}),'tx'),info=el('div',null,'info');b.disabled=!ready();
-      add(info,el('div',x.name||x.cat),el('small',sub));add(b,el('div',icon(x.cat),'ico'),info,el('div',presetSum(x),'amt'));side.disabled=!ready();return add(d,b,side);
+      add(info,el('div',x.name||x.cat),el('small',sub));add(b,tile(x.cat),info,el('div',presetSum(x),'amt'));side.disabled=!ready();return add(d,b,side);
     };
     const act=(text,label,fn)=>{const b=btn(text,()=>{if(ready()){fn();saveCfg();render()}},'round');b.setAttribute('aria-label',label);return b};
     const out=[top],own=cfg.presets,mine=card();mine.classList.add('catlist');
@@ -1246,13 +1344,13 @@ const VIEWS={
     return out;
   },
   set(){
-    const item=(ico,label,fn,cls,right)=>{const r=btn(null,fn,'crow'+(cls?' '+cls:''));add(r,el('span',ic(ico),'ico'),el('span',label),el('b',right||'›','muted'));return r};
+    const item=(ico,hue,label,fn,cls,right)=>{const r=btn(null,fn,'crow'+(cls?' '+cls:''));add(r,tint(el('span',ic(ico),'ico tile mini'),hue),el('span',label),el('b',right||'›','muted'));return r};
     const group=(...kids)=>{const c=card();c.className='card catlist';add(c,...kids);return c};
     const pick=(label,opts,value,set)=>{const f=el('div',null,'field'),e=el('select');e.setAttribute('aria-label',label);options(e,opts,value);e.disabled=!ready();e.onchange=()=>{set(e.value);saveCfg();render()};add(f,el('span',label),e);return f};
     const toEur=v=>cfg.base==='EUR'?v:v/cfg.rates.USD,shown=v=>v?Math.round(fromEur(v)*100)/100:'';
     const main=card('Бюджет і категорії');main.append(field('Бюджет на місяць'+(cfg.fixed.length?' без '+cfg.fixed.join(', '):'')+', '+cfg.base,shown(cfg.budget),v=>cfg.budget=toEur(v)),
-      item('Мітка','Категорії та ліміти',()=>go('cats'),'',cats().length+' ›'),item('Валюти','Валюти',()=>go('acc'),'',new Set(items.map(i=>i.cur)).size+' ›'),
-      item('Повтор','Регулярні платежі',()=>go('reg'),'',(cfg.recurring||[]).length+' ›'),item('Плюс','Швидкі витрати',()=>{quickFrom='set';go('quick')},'',cfg.presets.length+' ›'));
+      item('Мітка','#ff8a1f','Категорії та ліміти',()=>go('cats'),'',cats().length+' ›'),item('Валюти','#28b84f','Валюти',()=>go('acc'),'',new Set(items.map(i=>i.cur)).size+' ›'),
+      item('Повтор','#a94be0','Регулярні платежі',()=>go('reg'),'',(cfg.recurring||[]).length+' ›'),item('Плюс','#e0408f','Швидкі витрати',()=>{quickFrom='set';go('quick')},'',cfg.presets.length+' ›'));
     const look=card('Вигляд');look.append(
       pick('Іконки',[['','Контурні'],['bold','Залиті']],cfg.iconStyle==='bold'?'bold':'',v=>cfg.iconStyle=v),
       pick('Тема',[['','Як у системі'],['light','Світла'],['dark','Темна']],cfg.theme,v=>cfg.theme=v),
@@ -1267,8 +1365,8 @@ const VIEWS={
     add_.append(el('div','Власні правила категорій для чеків','muted'),rl);
     const file=el('input');file.type='file';file.accept='.csv,.json,text/csv,application/json';file.hidden=true;
     file.onchange=()=>importFile(file.files[0]);
-    const data=group(item('Імпорт','Імпортувати з файлу',()=>file.click()),item('Експорт','Експорт у CSV',exportCsv),item('Хмара','Копія на Google Диск',()=>backup(true)),file,el('div','Записів у базі: '+items.length,'muted'));
-    return[main,look,add_,data,group(item('Вихід','Вийти з акаунта',()=>signOutNow(),'danger')),el('div','Іконки: Solar, 480 Design (CC BY 4.0)','muted credit')];
+    const data=group(item('Імпорт','#3a6ff0','Імпортувати з файлу',()=>file.click()),item('Експорт','#12b0a6','Експорт у CSV',exportCsv),item('Хмара','#1ba7e0','Копія на Google Диск',()=>backup(true)),file,el('div','Записів у базі: '+items.length,'muted'));
+    return[main,look,add_,data,group(item('Вихід','#ff3b30','Вийти з акаунта',()=>signOutNow(),'danger')),el('div','Іконки: Solar, 480 Design (CC BY 4.0)','muted credit')];
   }
 };
 function applyTheme(){
@@ -1293,15 +1391,16 @@ function render(){
   }
   $('fab').hidden=$('nav').hidden=false;
   applyTheme();
-  document.querySelector('header').classList.toggle('bare',tab==='dash');
-  $('title').textContent=tab==='dash'?'':{bud:'Бюджет',tx:'Транзакції',cats:'Категорії',reg:'Регулярні',ico:'Категорія',acc:'Валюти',quick:'Швидкі витрати'}[tab]||TABS.find(t=>t[0]===tab)[1];
+  // The wash behind the page has its own tone on each tab, and the colour of a category where one is open.
+  const hue=tab==='rep'?repCat&&hueOf(repCat):tab==='ico'&&hueOf(icoCat);document.body.dataset.tab=hue?'cat':{bud:'dash',tx:'tx',rep:'rep',dash:'dash'}[tab]||'set';if(hue)tint(document.body,hue);else document.body.style.removeProperty('--c');
+  $('title').textContent=tab==='dash'?monthTitle(slideM||todayStr().slice(0,7)):{bud:'Бюджет',tx:'Транзакції',cats:'Категорії',reg:'Регулярні',ico:'Категорія',acc:'Валюти',quick:'Швидкі витрати'}[tab]||TABS.find(t=>t[0]===tab)[1];
   $('fab').disabled=!canAdd();
   const keep={};['newCat','rules'].forEach(i=>{if($(i))keep[i]=$(i).value});
   const parts=VIEWS[tab]().filter(Boolean);
   // The toolbar goes above the large title; in lists the section header stands above its card.
   $('top').replaceChildren(...parts.filter(e=>e.matches?.('.topbar')));
   $('view').replaceChildren(...parts.filter(e=>!e.matches?.('.topbar')));
-  if(['set','cats','bud','quick'].includes(tab))for(const h of $('view').querySelectorAll('.card>h2:first-child')){h.className='gh';h.parentNode.before(h)}
+  if(['set','cats','bud','quick','rep','acc'].includes(tab))for(const h of $('view').querySelectorAll('.card>h2:first-child')){h.className='gh';h.parentNode.before(h)}
   const sl=$('view').querySelector('.slides');
   if(sl){const c=[...sl.children].find(e=>e.dataset.m===slideM)||sl.lastChild;sl.scrollLeft=c.offsetLeft-sl.firstChild.offsetLeft}
   chevrons($('view'));
@@ -1614,7 +1713,7 @@ function likelyCats(amount,cur,date=todayStr(),when=Date.now(),past=items){
   for(const c of same)if(!by[c])out.push({cat:c,near:0,v:-Infinity});
   return out.map(x=>({cat:x.cat,near:x.near,share:Math.exp(x.v-top)/all})).sort((a,b)=>same.has(b.cat)-same.has(a.cat)||b.share-a.share);
 }
-function setCat(c){$('cat').value=c;$('catIco').replaceChildren(icon(c));markHint()}
+function setCat(c){$('cat').value=c;tint($('catIco'),hueOf(c)).replaceChildren(icon(c));markHint()}
 function markHint(){for(const b of $('hints').children)b.setAttribute('aria-pressed',b.dataset.cat===$('cat').value)}
 function hintCats(){
   const box=$('hints');if(!draft||draft.orig||draft.rule||draft.pre){box.hidden=true;return}
@@ -1624,7 +1723,7 @@ function hintCats(){
     const c=amount>0&&top?.share>=SURE&&top.near>=3?top.cat:named('Other');if($('cat').value!==c)setCat(c);
   }
   const show=list.filter(x=>x.cat!==named('Other')).slice(0,3).map(x=>x.cat);box.hidden=!show.length;
-  if(show.join('|')!==[...box.children].map(b=>b.dataset.cat).join('|'))box.replaceChildren(...show.map(c=>{const b=btn(catLabel(c),()=>{draft.catTouched=true;setCat(c)});b.type='button';b.dataset.cat=c;return b}));
+  if(show.join('|')!==[...box.children].map(b=>b.dataset.cat).join('|'))box.replaceChildren(...show.map(c=>{const b=btn(catLabel(c),()=>{draft.catTouched=true;setCat(c)});b.type='button';b.dataset.cat=c;return tint(b,hueOf(c))}));
   markHint();
 }
 function suggest(){
@@ -1741,7 +1840,7 @@ function openSheet(it,saved,rule,quick){
   $('desc').placeholder=rule?'Назва платежу':pre?'Назва, якщо потрібна':'Додати опис';
   $('sheetTitle').textContent=rule?'Регулярний платіж':pre?'Швидка витрата':draft.orig?'Редагування':'Витрата';
   options($('curSel'),[...new Set([...currencies(),draft.cur==='*'?'EUR':draft.cur])].map(c=>[c,c]).concat([['*','Інша…']]),draft.cur);
-  options($('cat'),cats().map(c=>[c,c]),draft.cat);$('catIco').replaceChildren(icon(draft.cat));
+  options($('cat'),cats().map(c=>[c,c]),draft.cat);setCat(draft.cat);
   for(const k of['date','code'])$(k).value=draft[k];
   draft.text=$('desc').value=draft.memo?draft.desc+'\n'+draft.memo:draft.desc;
   $('del').hidden=!draft.orig&&!rule?.id&&!pre?.id;$('del').textContent='Видалити';$('del').dataset.sure='';
@@ -1770,6 +1869,7 @@ $('sheet').addEventListener('focusin',e=>{
   const low=e.target.getBoundingClientRect().bottom-(innerHeight-kbHeight-84);if(low>0)b.scrollTop+=low;
 });
 $('sheet').addEventListener('focusout',()=>setTimeout(()=>{if(!typing(document.activeElement))$('sheet').classList.remove('kb')},60));
+$('scroll').addEventListener('scroll',()=>{$('wash').style.opacity=Math.max(0,1-$('scroll').scrollTop/280)},{passive:true});
 const lockPage=on=>{$('scroll').style.overflowY=on?'hidden':''};
 // Typing in the page: the bars step aside, and scrolling puts the keyboard away.
 {
