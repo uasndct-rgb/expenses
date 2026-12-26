@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Витрати</title>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js">
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -709,6 +713,23 @@ const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezone
 let month=todayStr().slice(0,7);
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ready=()=>navigator.onLine&&gotItems&&gotCfg;
+// ----- fast start: the last seen data is kept on the phone and shown before the connection is up -----
+let warm=false,entered=0,keepTimer=0;
+const local={get:k=>{try{return localStorage.getItem('expenses.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('expenses.'+k,v)}catch(e){local.clear()}},clear:()=>{try{for(const k of['uid','items','cfg'])localStorage.removeItem('expenses.'+k)}catch(e){}}};
+const withDefaults=c=>({...structuredClone(DEFAULT),...c,rates:{...DEFAULT.rates,...c.rates}});
+function restore(){
+  try{
+    const u=local.get('uid'),i=JSON.parse(local.get('items')),c=JSON.parse(local.get('cfg'));
+    if(!u||!Array.isArray(i)||!c)return;
+    uid=u;items=i;cfg=withDefaults(c);authState=warm=true;
+  }catch(e){local.clear()}
+}
+function keepLocal(){clearTimeout(keepTimer);keepTimer=setTimeout(flushLocal,800)}
+function flushLocal(){if(!keepTimer)return;clearTimeout(keepTimer);keepTimer=0;if(!uid||!gotItems||!gotCfg)return;local.set('items',JSON.stringify(items));local.set('cfg',JSON.stringify(cfg));local.set('uid',uid)}
+addEventListener('pagehide',flushLocal);
+// A new expense may be started at once; saving waits for the connection.
+const canAdd=()=>ready()||warm&&navigator.onLine;
+const waitLive=async()=>{for(let i=0;i<150&&!ready();i++)await new Promise(ok=>setTimeout(ok,100));return ready()};
 const rateOf=c=>c==='EUR'?1:cfg.rates[c];
 const money=(n,c,d)=>{if(cfg.hide)return'•••';try{return new Intl.NumberFormat('uk-UA',{style:'currency',currency:c,currencyDisplay:'narrowSymbol',...(d===0?{maximumFractionDigits:0,minimumFractionDigits:0}:{})}).format(n)}catch(e){return n.toFixed(d===0?0:2)+' '+c}};
 // Amounts in EUR use the rate saved with each expense.
@@ -747,7 +768,7 @@ const GLYPH={'‹':['Назад','Назад'],'›':['Вперед','Далі']
 function btn(text,fn,cls){const g=GLYPH[text],b=el('button',g?ic(g[0]):text,cls);if(g)b.setAttribute('aria-label',g[1]);b.type='button';b.onclick=fn;return b}
 function options(sel,list,value){sel.replaceChildren(...list.map(([v,t])=>{const o=el('option',t);o.value=v;return o}));if(value!=null)sel.value=value}
 function status(t){$('status').textContent=!navigator.onLine?'Немає інтернету. Застосунок працює лише онлайн':t}
-function saveCfg(){return db.doc('data/users/'+uid+'/lists/config/main').set(cfg).catch(()=>status('Не вдалося зберегти налаштування'))}
+function saveCfg(){if(!gotCfg)return Promise.resolve();return db.doc('data/users/'+uid+'/lists/config/main').set(cfg).catch(()=>status('Не вдалося зберегти налаштування'))}
 // Turns a trailing "›" into the thin iOS chevron.
 function chevrons(root){
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=[];while(w.nextNode())if(w.currentNode.data.endsWith('›'))list.push(w.currentNode);
@@ -1139,7 +1160,7 @@ function render(){
   $('fab').hidden=$('nav').hidden=false;
   applyTheme();
   $('title').textContent={bud:'Бюджет',tx:'Транзакції',cats:'Категорії',reg:'Регулярні',ico:'Категорія',acc:'Валюти'}[tab]||TABS.find(t=>t[0]===tab)[1];
-  $('fab').disabled=!ready();
+  $('fab').disabled=!canAdd();
   const keep={};['newCat','rules'].forEach(i=>{if($(i))keep[i]=$(i).value});
   const parts=VIEWS[tab]().filter(Boolean);
   // The toolbar goes above the large title; in lists the section header stands above its card.
@@ -1268,7 +1289,7 @@ function moveCat(from,to,remove){
 }
 // Entrance motion runs only when a screen is opened, not on every data update.
 let entering=0;
-function enter(){const v=$('view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');clearTimeout(entering);entering=setTimeout(()=>v.classList.remove('enter'),1100);countUp(v.querySelector('.widget.on'))}
+function enter(){entered=performance.now();const v=$('view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');clearTimeout(entering);entering=setTimeout(()=>v.classList.remove('enter'),1100);countUp(v.querySelector('.widget.on'))}
 function go(id){tab=id;render();$('scroll').scrollTop=0;enter()}
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),lastPill={};
 // The highlight slides from the previous choice to the new one.
@@ -1321,6 +1342,7 @@ let ai=null,appCheck=null;
 const within=(p,sec,what)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(what+': немає відповіді за '+sec+' с')),sec*1000))]);
 async function loadAi(){
   if(ai)return ai;
+  if(!db)await waitLive();
   const base='https://www.gstatic.com/firebasejs/13.4.0/';
   const[App,C,G]=await Promise.all(['app','app-check','ai'].map(n=>import(base+'firebase-'+n+'.js')));
   const app=App.getApp();
@@ -1515,7 +1537,7 @@ function renderParts(){
 }
 // The sheet serves a new expense, a saved one (it) and a regular payment (rule, {} for a new one).
 function openSheet(it,saved,rule){
-  if(!ready())return;
+  if(!ready()&&(it||rule||!canAdd()))return;
   const last=items.length?items.reduce((a,b)=>String(b.id)>String(a.id)?b:a).cur:'EUR';
   draft=saved||{orig:it||null,expr:it?String(it.amount).replace('.',','):'',cur:it?it.cur:cfg.defCur||last,parts:it&&it.parts?structuredClone(it.parts):[],manual:false,
     catTouched:!!it,desc:it?.note||'',memo:it?.memo||'',date:it?.date||todayStr(),cat:it?.cat||named('Other'),code:''};
@@ -1622,8 +1644,12 @@ function texts(d){
 }
 $('save').onclick=async()=>{
   const d=draft;if(busy||!d)return;
-  if(!ready())return status('Немає звʼязку зі сховищем');
   const warn=say;say('');
+  if(!ready()){
+    if(!canAdd())return warn('Немає звʼязку зі сховищем');
+    busy=true;warn('Підключаюся…');const live=await waitLive();busy=false;
+    if(draft!==d)return;if(!live)return warn('Немає звʼязку зі сховищем. Спробуйте ще раз');say('');
+  }
   const amount=calc(d.expr),cur=curCode(),date=$('date').value||todayStr();
   if(!(amount>0)){$('amtBtn').focus();shake($('amtBtn'));return warn('Введіть суму')}
   if(!cur)return warn('Введіть код валюти: 3 латинські літери');
@@ -1709,8 +1735,9 @@ async function connect(){
       }catch(e){status('Копію на Диск не збережено: '+(e.code||e.message))}
     };
     A.onAuthStateChanged(auth,user=>{
-      if(!user){token=null;cfg.theme=''}
-      unsub.forEach(f=>f());unsub=[];gotItems=gotCfg=false;items=[];cfg=structuredClone(DEFAULT);
+      if(!user){token=null;cfg.theme='';local.clear()}
+      if(warm&&user&&user.uid===uid)return watch();
+      warm=false;unsub.forEach(f=>f());unsub=[];gotItems=gotCfg=false;items=[];cfg=structuredClone(DEFAULT);
       if(draft)closeSheet();
       uid=user?.uid;authState=!!user;render();
       if(user)watch();else status('');
@@ -1718,25 +1745,33 @@ async function connect(){
   }catch(e){status('Не вдалося підключитися. Перевірте інтернет і config.js')}
 }
 function watch(){
-  status('Підключення…');
+  if(!warm)status('Підключення…');
   const timer=setTimeout(()=>{if(!(gotItems&&gotCfg))status('Немає звʼязку зі сховищем. Перевірте інтернет')},10000);
-  let shown=false;
+  let shown=warm,paintTimer=0;
+  // Nothing changed since the last visit: the redraw waits for the opening motion to end.
+  const paint=same=>{clearTimeout(paintTimer);if(same&&warm)paintTimer=setTimeout(render,Math.max(0,entered+1200-performance.now()));else render()};
   const done=()=>{if(gotItems&&gotCfg){if(!shown){shown=true;enter()}autoPay();clearTimeout(timer);if($('status').textContent.startsWith('Підключення')||$('status').textContent.startsWith('Немає'))status('')}};
   const fail=()=>{gotItems=gotCfg=false;status('Помилка звʼязку зі сховищем. Перевірте правила Firestore');render()};
   unsub.push(db.collection('data/users/'+uid).onSnapshot(s=>{
     if(s.metadata?.fromCache&&!gotItems)return;
-    items=s.docs.map(d=>({id:d.id,...d.data()}));
-    gotItems=true;render();done();
+    const first=!gotItems;items=s.docs.map(d=>({id:d.id,...d.data()}));
+    gotItems=true;paint(first&&JSON.stringify(items)===local.get('items'));done();keepLocal();
   },fail));
   unsub.push(db.doc('data/users/'+uid+'/lists/config/main').onSnapshot(s=>{
     if(s.metadata?.fromCache&&!gotCfg)return;
-    if(s.exists){const c=s.data();cfg={...structuredClone(DEFAULT),...c,rates:{...DEFAULT.rates,...c.rates}}}
-    gotCfg=true;render();done();
+    const first=!gotCfg;if(s.exists)cfg=withDefaults(s.data());
+    gotCfg=true;paint(first&&JSON.stringify(cfg)===local.get('cfg'));done();keepLocal();
   },fail));
 }
 addEventListener('offline',()=>{status('');render()});
 addEventListener('online',()=>{status('');render()});
-render();connect();
+restore();render();if(warm){status('');enter()}connect();
+if('serviceWorker'in navigator){
+  // A new version found in the background is applied at once if nothing has been touched yet, otherwise at the next start.
+  let touched=false;addEventListener('pointerdown',()=>touched=true,{once:true,capture:true});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='new-version'&&!touched&&!draft&&performance.now()<15000)location.reload()});
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
 </script>
 <div id="ptr" hidden style="position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 6px);text-align:center;font-size:14px;color:var(--muted);pointer-events:none;z-index:4"></div>
 <script>
