@@ -524,9 +524,9 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 #hints button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 #splitCard>#parts:empty+.row,#splitCard #parts .field:first-child{border-top:0}
 /* ===== the look of Apple Health: one colour per subject, white cards, a soft wash behind the page ===== */
-:root,:root[data-theme=light]{--num:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;--pure:100%;--fade:42%;--deep:55%;--deep2:30%}
-:root[data-theme=dark]{--pure:80%;--fade:48%;--deep:38%;--deep2:20%}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--pure:80%;--fade:48%;--deep:38%;--deep2:20%}}
+:root,:root[data-theme=light]{--num:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;--pure:100%;--fade:42%;--deep:55%;--deep2:30%;--calm:#a5a5ad}
+:root[data-theme=dark]{--pure:80%;--fade:48%;--deep:38%;--deep2:20%;--calm:#85858d}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--pure:80%;--fade:48%;--deep:38%;--deep2:20%;--calm:#85858d}}
 body{--w1:#ff9d8c;--w2:#a99cf0}
 body[data-tab=tx]{--w1:#7cc4ff;--w2:#8fe3d0}
 body[data-tab=rep]{--w1:#ffc46b;--w2:#f59ac0}
@@ -594,9 +594,9 @@ body[data-tab=cat]{--w1:var(--c);--w2:var(--c)}
 .lbars{display:flex;align-items:flex-end;gap:3px;height:38px}
 .lbars i{flex:1;min-height:4px;border-radius:3px;background:color-mix(in srgb,var(--c) var(--fade),transparent)}
 .lbars .now{background:var(--c)}.lbars .later{background:var(--track)}
-.lline{display:flex;gap:2px;height:6px;border-radius:99px;overflow:hidden;background:var(--track)}
+.lline{display:flex;gap:2px;height:4px;border-radius:99px;overflow:hidden;background:var(--track)}
 .lopen .lline{grid-column:1/3;margin-top:4px}
-.lline i{background:var(--c,#28b84f);border-radius:0 2px 2px 0}.lline i.hot{background:#ff3b30;border-radius:2px 0 0 2px}
+.lline i{background:var(--calm);border-radius:0 2px 2px 0}.lline i.hot{background:var(--bad);border-radius:2px 0 0 2px}
 .lleft{position:absolute;top:2px;right:0;min-height:44px;padding:0 16px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
 .over .lleft,.brow .bad{color:var(--bad)}.over .lleft{font-weight:590}
 .pace{position:relative;margin:10px 0 8px}.pace em{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:2px;background:var(--ink);opacity:.35}
@@ -990,7 +990,7 @@ function budgetCard(m){
   if(fixed>0){const b=btn(null,flip,'wmust'+(withRent?' in':''));b.setAttribute('role','switch');b.setAttribute('aria-checked',withRent);b.setAttribute('aria-label','Враховувати '+must.join(', ')+': '+total(fixed));add(b,catLabel(must[0],'Враховувати '+must.join(', ')),el('span',total(fixed),'wrent'),el('i',null,'sw'));c.append(b)}
   return c;
 }
-// Green or the colour of the category up to the limit, red beyond it; past the limit the whole line is what was spent.
+// Quiet grey up to the limit, red beyond it; past the limit the whole line is what was spent.
 function limitLine(spent,limit){
   const e=el('span',null,'lline'),part=(v,cls)=>{const i=el('i',null,cls);i.style.width=v*100+'%';e.append(i)};
   part(spent>limit?limit/spent:spent/limit,'');if(spent>limit)part(1-limit/spent,'hot');return e;
@@ -1254,8 +1254,8 @@ const VIEWS={
     add(top1,btn('‹',()=>{budEdit=false;go('dash')},'round'),btn(budEdit?'Готово':'Редагувати',()=>{document.activeElement?.blur();budEdit=!budEdit;render()},'primary'));
     const spent=Object.fromEntries(byCat(inMonth(month))),toEur=v=>cfg.base==='EUR'?v:v/cfg.rates.USD,plain=v=>v?Math.round(fromEur(v)*100)/100:'';
     const now=todayStr(),[y,m]=month.split('-').map(Number),today=month===now.slice(0,7)?Number(now.slice(8))/new Date(y,m,0).getDate():0;
-    const line=(label,v,lim,hue='#28b84f')=>{
-      const d=tint(el('div',null,'brow'),hue),top=el('div',null,'spread'),nums=el('span');
+    const line=(label,v,lim)=>{
+      const d=el('div',null,'brow'),top=el('div',null,'spread'),nums=el('span');
       add(nums,el('b',total(v)),lim?el('span',' / '+total(lim),'muted'):null);add(top,el('span',label),nums);d.append(top);
       if(lim){const over=v>lim,pace=add(el('div',null,'pace'),limitLine(v,lim));
         if(today&&!over){const tick=el('em');tick.style.left=today*100+'%';pace.append(tick)}
@@ -1269,7 +1269,7 @@ const VIEWS={
     if(budEdit){cats().forEach(k=>c.append(field(catLabel(k),plain(cfg.limits[k]),v=>{if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]})))}
     else{const keys=Object.keys(cfg.limits).filter(k=>cfg.limits[k]>0);
       if(!keys.length)c.append(el('div','Натисніть «Редагувати», щоб задати ліміти','muted'));
-      keys.forEach(k=>c.append(line(catLabel(k),spent[k]||0,fromEur(cfg.limits[k]),hueOf(k))))}
+      keys.forEach(k=>c.append(line(catLabel(k),spent[k]||0,fromEur(cfg.limits[k]))))}
     return[top1,monthNav(),sumCard,c];
   },
   cats(){
