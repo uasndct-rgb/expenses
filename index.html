@@ -540,6 +540,13 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 @keyframes ptrspin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
 @keyframes ptrok{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){#ptr svg,#ptr.soft,#scroll.soft{transition:none}}
+.qtile.done .ico{background:#04de70;color:#000}
+.tick{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.tick path{stroke-dasharray:20;animation:tick .3s ease-out backwards}
+@keyframes tick{from{stroke-dashoffset:20}}
+#toast{position:fixed;z-index:3;left:50%;bottom:calc(96px + env(safe-area-inset-bottom)*.5);max-width:min(calc(100% - 32px),440px);display:flex;align-items:center;gap:14px;padding:6px 8px 6px 18px;min-height:48px;border-radius:999px;background:#2c2c2e;color:#fff;font-size:15px;box-shadow:0 8px 28px rgba(0,0,0,.35);transform:translate(-50%,24px) scale(.96);opacity:0;visibility:hidden;transition:transform .32s cubic-bezier(.25,1.2,.4,1),opacity .2s,visibility 0s .3s}
+#toast.in{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .32s cubic-bezier(.25,1.2,.4,1),opacity .2s}
+#toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast button{flex:none;min-height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-weight:510}
 </style>
 </head>
 <body>
@@ -551,6 +558,7 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 </div>
 <button id="fab" aria-label="Додати витрату" data-ic="Плюс"></button>
 <nav id="nav"></nav>
+<div id="toast" role="status"></div>
 
 <div id="dim"></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
@@ -755,7 +763,7 @@ function keepLocal(){clearTimeout(keepTimer);keepTimer=setTimeout(flushLocal,800
 function flushLocal(){if(!keepTimer)return;clearTimeout(keepTimer);keepTimer=0;if(!uid||!gotItems||!gotCfg)return;local.set('items',JSON.stringify(items));local.set('cfg',JSON.stringify(cfg));local.set('uid',uid)}
 addEventListener('pagehide',flushLocal);
 // ----- outbox: a new expense is written to the phone first and leaves the list once the server has it -----
-const sending=new Set();
+const sending=new Set(),cancelled=new Set();
 const outbox={
   all:()=>{try{const l=JSON.parse(local.get('outbox'));return Array.isArray(l)?l:[]}catch(e){return[]}},
   // Written directly: a failure here must not wipe the other saved data.
@@ -775,7 +783,9 @@ async function drain(){
       if(!(item.r>0)){const q=await fetchRate(item.cur,item.date);item.r=q?.cur||rateOf(item.cur);item.usd=q?.usd||cfg.rates.USD}
       if(!(item.r>0)||!outbox.all().some(y=>y.id===id))continue;
       item.cat=named(item.cat);
-      await db.doc('data/users/'+uid+'/'+id).set(item);outbox.drop(id);sent++;
+      await db.doc('data/users/'+uid+'/'+id).set(item);outbox.drop(id);
+      // Taken back while it was on its way.
+      if(cancelled.has(id))await db.doc('data/users/'+uid+'/'+id).delete();else sent++;
     }catch(e){status('Не всі витрати надіслано, спробую ще раз при наступному запуску')}
     finally{sending.delete(x.id)}
   }
@@ -946,13 +956,44 @@ function field(label,value,onSave){
 // ----- quick expenses: buttons the person made for what they buy all the time -----
 let quickFrom='set';
 const presetSum=x=>x.amount?money(x.amount,x.cur,x.amount%1?2:0):'Своя сума, '+x.cur;
+// One tap writes the expense. It is on the phone at once; the rate and the server follow, and it can be taken back.
+let quickDone='';
+async function quickAdd(x){
+  if(!canAdd()||quickDone===x.id)return;
+  const id=newId(),date=todayStr(),item={type:'exp',amount:x.amount,cur:x.cur,date,wallet:'',cat:x.cat,note:x.name||'',memo:'',parts:[]};let undone=false;
+  if(x.cur==='EUR')item.r=1;
+  sending.add(id);outbox.put(id,item);items=withPending(items);
+  quickDone=x.id;setTimeout(()=>{if(quickDone===x.id){quickDone='';if(tab==='dash')render()}},1300);
+  render();
+  const remove=()=>db?.doc('data/users/'+uid+'/'+id).delete().catch(()=>status('Не вдалося скасувати, видаліть у «Транзакціях»'));
+  toast((x.name||x.cat)+', '+presetSum(x)+' записано',()=>{undone=true;cancelled.add(id);const sent=!outbox.all().some(y=>y.id===id);outbox.drop(id);items=items.filter(i=>i.id!==id);quickDone='';render();if(sent)remove();status('Скасовано')});
+  try{
+    const q=await fetchRate(x.cur,date);if(undone)return;
+    item.r=x.cur==='EUR'?1:q?.cur||rateOf(x.cur);item.usd=x.cur==='USD'?item.r:q?.usd||cfg.rates.USD;
+    if(!(item.r>0)){outbox.drop(id);items=items.filter(i=>i.id!==id);render();toast('');return status('Не записано: немає курсу '+x.cur+'. Додайте через «+»')}
+    outbox.put(id,item);
+    if(!ready())return;
+    await db.doc('data/users/'+uid+'/'+id).set(item);
+    if(undone)return remove();
+    outbox.drop(id);if(q){cfg.rates.USD=q.usd;if(x.cur!=='EUR')cfg.rates[x.cur]=q.cur;saveCfg()}
+    backup(false);
+  }catch(e){status('Надішлю при наступному запуску')}
+  finally{sending.delete(id);if(ready()&&!undone&&outbox.all().some(y=>y.id===id))drain()}
+}
+let toastEnd=0;
+function toast(text,undo){
+  const e=$('toast');clearTimeout(toastEnd);if(!text){e.className='';return}
+  e.replaceChildren(el('span',text));if(undo)e.append(btn('Скасувати',()=>{toast('');undo()}));
+  e.className='in';toastEnd=setTimeout(()=>e.className='',6000);
+}
 function quickCard(){
   const list=cfg.presets,c=el('section',null,'quick'),grid=el('div',null,'qgrid');
   for(const x of list){
-    const b=btn(null,()=>openSheet(null,null,null,x),'qtile'),info=el('div',null,'info');
+    const done=quickDone===x.id,b=btn(null,()=>x.amount?quickAdd(x):openSheet(null,null,null,x),'qtile'+(done?' done':'')),info=el('div',null,'info');
     add(info,el('div',x.name||x.cat),el('small',presetSum(x)));
     b.disabled=!canAdd();b.setAttribute('aria-label','Додати: '+(x.name||x.cat)+(x.amount?', '+money(x.amount,x.cur):''));
-    grid.append(add(b,el('div',icon(x.cat),'ico'),info));
+    const ico=el('div',null,'ico');if(done)ico.innerHTML='<svg viewBox="0 0 24 24" class="tick"><path d="m6 12.5 4 4 8-9"/></svg>';else ico.append(icon(x.cat));
+    grid.append(add(b,ico,info));
   }
   if(!list.length){
     const b=btn(null,()=>openSheet(null,null,null,{pre:{}}),'qtile'),info=el('div',null,'info');b.disabled=!ready();
@@ -1188,7 +1229,7 @@ const VIEWS={
     };
     const act=(text,label,fn)=>{const b=btn(text,()=>{if(ready()){fn();saveCfg();render()}},'round');b.setAttribute('aria-label',label);return b};
     const out=[top],own=cfg.presets,mine=card();mine.classList.add('catlist');
-    own.forEach((x,n)=>{const up=act('↑','Вище: '+(x.name||x.cat),()=>{const l=[...own];l.splice(n-1,2,x,own[n-1]);cfg.presets=l});if(!n)up.style.visibility='hidden';mine.append(row(x,x.name?x.cat:x.amount?'Готова сума':'Без суми',up))});
+    own.forEach((x,n)=>{const up=act('↑','Вище: '+(x.name||x.cat),()=>{const l=[...own];l.splice(n-1,2,x,own[n-1]);cfg.presets=l});if(!n)up.style.visibility='hidden';mine.append(row(x,x.name?x.cat:x.amount?'Записується одразу':'Запитає суму',up))});
     if(!own.length)mine.append(el('div','Додайте те, що купуєте постійно: з сумою або без неї. Кнопки зʼявляться на Дашборді.','muted hint'));
     const plus=btn('Додати кнопку',()=>openSheet(null,null,null,{pre:{}}),'wide');plus.disabled=!ready();out.push(mine,plus);
     return out;
