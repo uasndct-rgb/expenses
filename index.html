@@ -522,7 +522,7 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 .qtile .ico{flex:none}
 .gh.link{cursor:pointer}
 .prow{display:flex;align-items:center;gap:8px}.prow .tx{flex:1;min-width:0}.prow>.round{flex:none;width:36px;height:36px;min-height:36px;font-size:16px}
-#sheet.pre #split{display:none!important}
+#sheet.pre #splitCard{display:none!important}
 /* pull to refresh */
 #ptr{position:fixed;left:0;right:0;top:env(safe-area-inset-top);z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;overflow:hidden;font-size:14px;letter-spacing:-.1px;color:var(--muted);pointer-events:none}
 #ptr svg{width:28px;height:28px;flex:none;overflow:visible;transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
@@ -547,11 +547,11 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
 #toast.in{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .32s cubic-bezier(.25,1.2,.4,1),opacity .2s}
 #toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toast button{flex:none;min-height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-weight:510}
-#hints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+#hints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:14px}
 #hints button{height:38px;padding:0 6px;border-radius:999px;background:var(--fill);font-size:13px;line-height:18px;display:flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap;overflow:hidden;transition:background .2s,color .2s}
 #hints .cat{gap:5px;overflow:hidden;text-overflow:ellipsis}#hints .ic{width:17px;height:17px;flex:none}
 #hints button[aria-pressed=true]{background:var(--ink);color:var(--card)}
-#hints+#parts:not(:empty){border-top:1px solid var(--sep)}
+#splitCard>#parts:empty+.row,#splitCard #parts .field:first-child{border-top:0}
 </style>
 </head>
 <body>
@@ -581,6 +581,8 @@ nav,#fab{transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
     <div class="fcard">
       <div class="row"><div class="ico" id="catIco"></div><label>Категорія<select id="cat"></select></label></div>
       <div id="hints" hidden role="group" aria-label="Імовірні категорії"></div>
+    </div>
+    <div class="fcard" id="splitCard">
       <div id="parts"></div>
       <button type="button" class="row" id="split"><span class="ico" data-ic="Розділити"></span>Розділити транзакцію</button>
     </div>
@@ -1574,7 +1576,7 @@ $('shot').onchange=async()=>{
 // ----- category from earlier descriptions -----
 // Which category an expense most likely has, from every past one: its amount, time of day, weekday, currency
 // and what was bought just before it that day. Recent expenses weigh more.
-// Checked on 1000 real expenses: the right one is first in 34%, among three in 62%, among six in 84% of cases.
+// Checked on 1000 real expenses: the right one is first in 34%, among three in 62%, among six in 83% of cases.
 // A share of .7 and up is right 19 times out of 20 but rare (things with a steady price), so only that is filled in.
 const SURE=.7;
 // The id begins with the moment of the expense. One entered for another day, or added by a regular payment, says nothing about the hour.
@@ -1582,25 +1584,31 @@ function hourOf(i){const t=parseInt(String(i.id).slice(0,8),36),day=Date.parse(i
 function likelyCats(amount,cur,date=todayStr(),when=Date.now(),past=items){
   const rate=rateOf(cur),want=amount>0&&rate>0?Math.log(amount/rate+.05):null,now=Date.parse(date),week=new Date(now).getUTCDay();
   const hour=when?when/36e5%24:null,known=new Set(cats()),by={},total=[0,0,0,0,0,0];
+  // The very same amount seen before, in an expense, a quick button or a regular payment: these categories come first.
+  const same=new Set(),isSame=x=>x.cur===cur&&amount>0&&Math.abs(x.amount-amount)<.005;
+  for(const x of[...cfg.presets,...cfg.recurring])if(isSame(x)&&known.has(named(x.cat)))same.add(named(x.cat));
   const list=past.map(i=>({i,c:named(i.cat),eur:i.amount/(i.cur==='EUR'?1:i.r||rateOf(i.cur))})).filter(x=>x.eur>0&&known.has(x.c)).sort((a,b)=>a.i.id<b.i.id?-1:1);
   const last=list.at(-1),before=last?.i.date===date?last.c:null;
   list.forEach(({i,c,eur},n)=>{
     const w=.5**(Math.max(0,now-Date.parse(i.date))/864e5/60)+.02,d=want==null?0:Math.abs(Math.log(eur+.05)-want),h=hourOf(i),p=list[n-1];
     const off=h==null||hour==null?null:Math.abs((h-hour+36)%24-12);
     const like=[1,
-      want==null?1:(Math.exp(-((d/.35)**2)/2)+.001)*(i.cur===cur&&Math.abs(i.amount-amount)<.005?5:1),
+      want==null?1:(Math.exp(-((d/.35)**2)/2)+.001)*(isSame(i)?5:1),
       off==null?.2:Math.exp(-((off/1.5)**2)/2)+.01,
       new Date(i.date).getUTCDay()===week?1.5:.5,
       i.cur===cur?1.7:.7,
       before&&p?.c===before&&p.i.date===i.date?1.02:.02];
-    const e=by[c]||={near:0,sum:[0,0,0,0,0,0]};if(want!=null&&d<.35)e.near++;
+    const e=by[c]||={near:0,max:0,sum:[0,0,0,0,0,0]};e.max=Math.max(e.max,eur);if(want!=null&&d<.35)e.near++;if(isSame(i))same.add(c);
     like.forEach((v,k)=>{e.sum[k]+=w*v;total[k]+=w*v});
   });
   // Every sign is judged within the category and pulled to the average when the category has few expenses.
   const fit=(e,k,power=1)=>power*Math.log((e.sum[k]+3*total[k]/total[0])/(e.sum[0]+3));
-  const out=Object.entries(by).map(([cat,e])=>({cat,near:e.near,v:Math.log(e.sum[0])+fit(e,1)+fit(e,2)+fit(e,3)+fit(e,4)+(before?fit(e,5,.5):0)}));
+  // Far above anything ever spent in a category it is hardly that category, however often it comes: 8000 is no coffee.
+  const tooBig=e=>want==null?0:2*Math.max(0,want-Math.log(e.max*1.5+.05));
+  const out=Object.entries(by).map(([cat,e])=>({cat,near:e.near,v:Math.log(e.sum[0])+fit(e,1)+fit(e,2)+fit(e,3)+fit(e,4)+(before?fit(e,5,.5):0)-tooBig(e)}));
   const top=Math.max(...out.map(x=>x.v)),all=out.reduce((n,x)=>n+Math.exp(x.v-top),0);
-  return out.map(x=>({cat:x.cat,near:x.near,share:Math.exp(x.v-top)/all})).sort((a,b)=>b.share-a.share);
+  for(const c of same)if(!by[c])out.push({cat:c,near:0,v:-Infinity});
+  return out.map(x=>({cat:x.cat,near:x.near,share:Math.exp(x.v-top)/all})).sort((a,b)=>same.has(b.cat)-same.has(a.cat)||b.share-a.share);
 }
 function setCat(c){$('cat').value=c;$('catIco').replaceChildren(icon(c));markHint()}
 function markHint(){for(const b of $('hints').children)b.setAttribute('aria-pressed',b.dataset.cat===$('cat').value)}
@@ -1611,7 +1619,7 @@ function hintCats(){
   if(!draft.catTouched&&!draft.byText){
     const c=amount>0&&top?.share>=SURE&&top.near>=3?top.cat:named('Other');if($('cat').value!==c)setCat(c);
   }
-  const show=list.filter(x=>x.cat!==named('Other')).slice(0,6).map(x=>x.cat);box.hidden=!show.length;
+  const show=list.filter(x=>x.cat!==named('Other')).slice(0,3).map(x=>x.cat);box.hidden=!show.length;
   if(show.join('|')!==[...box.children].map(b=>b.dataset.cat).join('|'))box.replaceChildren(...show.map(c=>{const b=btn(catLabel(c),()=>{draft.catTouched=true;setCat(c)});b.type='button';b.dataset.cat=c;return b}));
   markHint();
 }
