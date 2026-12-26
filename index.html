@@ -1807,21 +1807,24 @@ if('serviceWorker'in navigator){
 (()=>{
   const box=document.getElementById('ptr');
   let x0=0,y0=null,pull=0;
+  const FAR=200;let t0=0;
   const reset=()=>{y0=null;pull=0;box.hidden=true};
   addEventListener('touchstart',e=>{
     reset();
     if(e.touches.length!==1||document.getElementById('scroll').scrollTop>0||!document.getElementById('sheet').hidden||(typeof importing!=='undefined'&&importing))return;
-    x0=e.touches[0].clientX;y0=e.touches[0].clientY;
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=e.timeStamp;
   },{passive:true});
   addEventListener('touchmove',e=>{
     if(y0===null)return;
+    if(e.touches.length>1)return reset();
     const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
-    if(document.getElementById('scroll').scrollTop>0||Math.abs(dx)>Math.max(dy,10))return reset();
-    pull=dy;box.hidden=pull<30;
-    box.textContent=pull>110?'↻ Відпустіть, щоб оновити':'↓ Потягніть, щоб оновити';
+    if(document.getElementById('scroll').scrollTop>0||Math.abs(dx)>Math.max(dy*.6,10))return reset();
+    pull=dy;box.hidden=pull<70;
+    box.textContent=pull>FAR?'↻ Відпустіть, щоб оновити':'↓ Потягніть, щоб оновити';
   },{passive:true});
-  addEventListener('touchend',async()=>{
-    if(y0===null||pull<=110)return reset();
+  addEventListener('touchend',async e=>{
+    // A quick flick to the top of the list is not a request to refresh.
+    if(y0===null||pull<=FAR||e.timeStamp-t0<350)return reset();
     y0=null;box.textContent='Оновлення…';
     // Skip the browser cache so a new version is picked up at once.
     try{await Promise.all([location.href,'config.js'].map(u=>fetch(u,{cache:'reload'})))}catch(e){return reset()}
