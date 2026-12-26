@@ -729,7 +729,7 @@ const ICONS={"Home": "Home 2", "Groceries": "Cart Large 2", "Coffee": "Cup Hot",
 const OLD_CAT={'Еда':'Groceries','Транспорт':'Transport','Жильё':'Home','Здоровье':'Health','Развлечения':'Entertainment','Покупки':'Shopping','Прочее':'Other'};
 const OLD_WALLET={'Наличные':'Cash','Карта':'Card','Банк':'Bank'};
 const COLORS=['#3f59b0','#559cb3','#5cb07d','#8db34c','#bac873','#e0c662','#f0bd55','#e09479','#ea7065','#e84c60','#a48d86','#7d68b8','#c06aa8','#8f9aa6'];
-const DEFAULT={base:'EUR',rules:'',recurring:[],icons:{},lang:'uk',theme:'',defWallet:'',defCur:'',recent:5,quick:6,quickAuto:true,presets:[],presetHide:[],cents:false,hide:false,budget:0,limits:{},cats:[],alias:{},gone:[],fixed:['Home'],ringPct:false,rates:{USD:1.07,UAH:48.6},wallets:[{id:'cash',name:'Cash'},{id:'card',name:'Card'},{id:'bank',name:'Bank'}]};
+const DEFAULT={base:'EUR',rules:'',recurring:[],icons:{},lang:'uk',theme:'',defWallet:'',defCur:'',recent:5,presets:[],cents:false,hide:false,budget:0,limits:{},cats:[],alias:{},gone:[],fixed:['Home'],ringPct:false,rates:{USD:1.07,UAH:48.6},wallets:[{id:'cash',name:'Cash'},{id:'card',name:'Card'},{id:'bank',name:'Bank'}]};
 const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 const TABS=[['dash','Дашборд'],['tx','Транзакції','Bill List'],['rep','Звіти'],['set','Параметри']];
 const OLD_CACHE='fin-tracker-cache-v1';
@@ -943,40 +943,20 @@ function field(label,value,onSave){
   const f=el('div',null,'field'),i=el('input');i.type='number';i.min=0;i.step='any';i.inputMode='decimal';i.value=value||'';i.placeholder='—';i.disabled=!ready();i.setAttribute('aria-label',label.textContent??label);
   i.onchange=()=>{onSave(Math.max(0,parseFloat(i.value)||0));saveCfg();render()};add(f,el('span',label),i);return f;
 }
-// ----- quick expenses: what repeats, ready to be added again -----
-// First the same category, currency and amount on at least two days; the free places go to frequent categories without an amount.
-// Same coffee at 3,49 and 3,50: small amounts are compared to 5 cents.
-const presetKey=x=>x.cat+'|'+x.cur+'|'+(x.amount<20?Math.round(x.amount*20)/20:x.amount);
-function presets(count){
-  const own=cfg.presets.slice(0,count).map(x=>({...x,note:x.name,own:true}));if(!cfg.quickAuto||own.length>=count)return own;
-  const today=todayStr(),day=86400000,age=d=>Math.max(0,(Date.parse(today)-Date.parse(d))/day),from=new Date(Date.parse(today)-90*day).toISOString().slice(0,10);
-  const list=items.filter(i=>i.date>=from&&i.date<=today&&!(i.parts||[]).length&&!cfg.fixed.includes(i.cat)&&!(cfg.recurring||[]).some(x=>x.cat===i.cat&&x.cur===i.cur&&x.amount===i.amount));
-  // The currencies of the last expenses matter most: they show which country the person is in.
-  const near=sortTx(items).slice(0,15),share=c=>near.filter(i=>i.cur===c).length/(near.length||1);
-  const group=(key,exact)=>{
-    const m=new Map();for(const i of list){const k=key(i);if(!m.has(k))m.set(k,[]);m.get(k).push(i)}
-    return[...m.values()].map(l=>{
-      const last=l.reduce((a,b)=>b.date>=a.date?b:a),days=new Set(l.map(i=>i.date)).size,note=last.note&&l.filter(i=>i.note===last.note).length*2>l.length?last.note:'';
-      return{cat:last.cat,cur:last.cur,amount:exact?last.amount:0,note:exact?note:'',days,score:l.reduce((s,i)=>s+.5**(age(i.date)/21),0)*(.05+share(last.cur))};
-    }).filter(x=>x.days>=2&&share(x.cur)>0&&!cfg.presetHide.includes(presetKey(x))&&!own.some(y=>presetKey(y)===presetKey(x))).sort((a,b)=>b.score-a.score);
-  };
-  const same=group(presetKey,true);
-  const often=group(i=>i.cat+'|'+i.cur,false).filter((x,n,l)=>l.findIndex(y=>y.cat===x.cat)===n);
-  // At most two buttons per category, and a third of the places is kept for the ones without an amount.
-  const out=own,take=(l,max)=>{for(const x of l)if(out.length<max&&out.filter(y=>y.cat===x.cat).length<2)out.push(x)};
-  take(same,out.length+Math.ceil((count-out.length)*2/3));take(often,count);take(same.filter(x=>!out.includes(x)),count);return out;
-}
+// ----- quick expenses: buttons the person made for what they buy all the time -----
 let quickFrom='set';
 const presetSum=x=>x.amount?money(x.amount,x.cur,x.amount%1?2:0):'Своя сума, '+x.cur;
 function quickCard(){
-  if(!cfg.quick)return null;
-  const list=presets(cfg.quick);if(!list.length)return null;
-  const c=el('section',null,'quick'),grid=el('div',null,'qgrid');
+  const list=cfg.presets,c=el('section',null,'quick'),grid=el('div',null,'qgrid');
   for(const x of list){
     const b=btn(null,()=>openSheet(null,null,null,x),'qtile'),info=el('div',null,'info');
-    add(info,el('div',x.note||x.cat),el('small',presetSum(x)));
-    b.disabled=!canAdd();b.setAttribute('aria-label','Додати: '+(x.note||x.cat)+(x.amount?', '+money(x.amount,x.cur):''));
+    add(info,el('div',x.name||x.cat),el('small',presetSum(x)));
+    b.disabled=!canAdd();b.setAttribute('aria-label','Додати: '+(x.name||x.cat)+(x.amount?', '+money(x.amount,x.cur):''));
     grid.append(add(b,el('div',icon(x.cat),'ico'),info));
+  }
+  if(!list.length){
+    const b=btn(null,()=>openSheet(null,null,null,{pre:{}}),'qtile'),info=el('div',null,'info');b.disabled=!ready();
+    add(info,el('div','Своя кнопка'),el('small','Кава, цигарки…'));grid.append(add(b,el('div',ic('Плюс'),'ico'),info));
   }
   const h=el('h2','Швидко додати ›','gh link');h.onclick=()=>{quickFrom='dash';go('quick')};
   return add(c,h,grid);
@@ -1202,26 +1182,15 @@ const VIEWS={
   },
   quick(){
     const top=el('div',null,'spread topbar');add(top,btn('‹',()=>go(quickFrom),'round'));
-    const pick=(label,opts,value,set)=>{const f=el('div',null,'field'),e=el('select');e.setAttribute('aria-label',label);options(e,opts,value);e.disabled=!ready();e.onchange=()=>{set(e.value);saveCfg();render()};add(f,el('span',label),e);return f};
-    const look=card();add(look,pick('Кнопок на Дашборді',[['0','Ні'],...[2,4,6,8,10,12].map(n=>[String(n),String(n)])],String(cfg.quick),v=>cfg.quick=+v),
-      pick('Доповнювати частими',[['1','Так'],['','Ні']],cfg.quickAuto?'1':'',v=>cfg.quickAuto=!!v));
     const row=(x,sub,side)=>{
-      const d=el('div',null,'prow'),b=btn(null,()=>openSheet(null,null,null,{...x,pre:x.id?x:{}}),'tx'),info=el('div',null,'info');b.disabled=!ready();
-      add(info,el('div',x.name||x.note||x.cat),el('small',sub));add(b,el('div',icon(x.cat),'ico'),info,el('div',presetSum(x),'amt'));side.disabled=!ready();return add(d,b,side);
+      const d=el('div',null,'prow'),b=btn(null,()=>openSheet(null,null,null,{...x,pre:x}),'tx'),info=el('div',null,'info');b.disabled=!ready();
+      add(info,el('div',x.name||x.cat),el('small',sub));add(b,el('div',icon(x.cat),'ico'),info,el('div',presetSum(x),'amt'));side.disabled=!ready();return add(d,b,side);
     };
     const act=(text,label,fn)=>{const b=btn(text,()=>{if(ready()){fn();saveCfg();render()}},'round');b.setAttribute('aria-label',label);return b};
-    const out=[top,look],own=cfg.presets,mine=card('Мої кнопки');mine.classList.add('catlist');
-    own.forEach((x,n)=>{const up=act('↑','Вище: '+(x.name||x.cat),()=>{const l=[...own];l.splice(n-1,2,x,own[n-1]);cfg.presets=l});if(!n)up.style.visibility='hidden';mine.append(row(x,n>=cfg.quick?'Не вміщується: збільште кількість':x.name?x.cat:'Сума й категорія готові',up))});
-    if(!own.length)mine.append(el('div','Додайте те, що купуєте постійно: з сумою або без неї.','muted hint'));
+    const out=[top],own=cfg.presets,mine=card();mine.classList.add('catlist');
+    own.forEach((x,n)=>{const up=act('↑','Вище: '+(x.name||x.cat),()=>{const l=[...own];l.splice(n-1,2,x,own[n-1]);cfg.presets=l});if(!n)up.style.visibility='hidden';mine.append(row(x,x.name?x.cat:x.amount?'Готова сума':'Без суми',up))});
+    if(!own.length)mine.append(el('div','Додайте те, що купуєте постійно: з сумою або без неї. Кнопки зʼявляться на Дашборді.','muted hint'));
     const plus=btn('Додати кнопку',()=>openSheet(null,null,null,{pre:{}}),'wide');plus.disabled=!ready();out.push(mine,plus);
-    const auto=cfg.quick?presets(cfg.quick).filter(x=>!x.own):[];
-    if(auto.length){
-      const a=card('Запропоновані');a.classList.add('catlist');
-      auto.forEach(x=>a.append(row(x,'Повторів: '+x.days,act('✕','Приховати: '+(x.note||x.cat),()=>cfg.presetHide=[...cfg.presetHide,presetKey(x)]))));
-      a.append(el('div','Натисніть, щоб змінити й залишити серед своїх. ✕ прибирає пропозицію.','muted hint'));out.push(a);
-    }
-    if(cfg.presetHide.length)out.push(act('Повернути приховані: '+cfg.presetHide.length,'Повернути приховані пропозиції',()=>cfg.presetHide=[]));
-    if(cfg.presetHide.length)out.at(-1).className='wide';
     return out;
   },
   set(){
@@ -1231,7 +1200,7 @@ const VIEWS={
     const toEur=v=>cfg.base==='EUR'?v:v/cfg.rates.USD,shown=v=>v?Math.round(fromEur(v)*100)/100:'';
     const main=card('Бюджет і категорії');main.append(field('Бюджет на місяць'+(cfg.fixed.length?' без '+cfg.fixed.join(', '):'')+', '+cfg.base,shown(cfg.budget),v=>cfg.budget=toEur(v)),
       item('Мітка','Категорії та ліміти',()=>go('cats'),'',cats().length+' ›'),item('Валюти','Валюти',()=>go('acc'),'',new Set(items.map(i=>i.cur)).size+' ›'),
-      item('Повтор','Регулярні платежі',()=>go('reg'),'',(cfg.recurring||[]).length+' ›'),item('Плюс','Швидкі витрати',()=>{quickFrom='set';go('quick')},'',(cfg.quick?String(cfg.quick):'Ні')+' ›'));
+      item('Повтор','Регулярні платежі',()=>go('reg'),'',(cfg.recurring||[]).length+' ›'),item('Плюс','Швидкі витрати',()=>{quickFrom='set';go('quick')},'',cfg.presets.length+' ›'));
     const look=card('Вигляд');look.append(
       pick('Іконки',[['','Контурні'],['bold','Залиті']],cfg.iconStyle==='bold'?'bold':'',v=>cfg.iconStyle=v),
       pick('Тема',[['','Як у системі'],['light','Світла'],['dark','Темна']],cfg.theme,v=>cfg.theme=v),
@@ -1656,7 +1625,7 @@ function openSheet(it,saved,rule,quick){
   draft=saved||{orig:it||null,expr:it?String(it.amount).replace('.',','):'',cur:it?it.cur:cfg.defCur||last,parts:it&&it.parts?structuredClone(it.parts):[],manual:false,
     catTouched:!!it,desc:it?.note||'',memo:it?.memo||'',date:it?.date||todayStr(),cat:it?.cat||named('Other'),code:''};
   const pre=quick?.pre;draft.pre=pre;
-  if(quick?.cat)Object.assign(draft,{expr:quick.amount?String(quick.amount).replace('.',','):'',cur:quick.cur,cat:quick.cat,desc:quick.name||quick.note||'',catTouched:true});
+  if(quick?.cat)Object.assign(draft,{expr:quick.amount?String(quick.amount).replace('.',','):'',cur:quick.cur,cat:quick.cat,desc:quick.name||'',catTouched:true});
 
   if(rule){
     const x=rule.id?rule:null;draft.rule=rule;
@@ -1770,7 +1739,6 @@ $('save').onclick=async()=>{
     if(!cur)return warn('Введіть код валюти: 3 латинські літери');
     const x={id:d.pre.id||newId(),name:texts(d).note.slice(0,40),cat:$('cat').value,cur,amount:amount>0?amount:0};
     cfg.presets=d.pre.id?cfg.presets.map(y=>y.id===x.id?x:y):[...cfg.presets,x];
-    if(cfg.presets.length>cfg.quick&&!d.pre.id)cfg.quick=Math.min(12,Math.ceil(cfg.presets.length/2)*2);
     saveCfg();closeSheet();render();return status('Збережено');
   }
   if(!(amount>0)){$('amtBtn').focus();shake($('amtBtn'));return warn('Введіть суму')}
