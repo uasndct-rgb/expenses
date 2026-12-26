@@ -14,8 +14,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Витрати">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9c3bc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#611728" media="(prefers-color-scheme: dark)">
 <style>
 :root{--bg:#f2f2f5;--card:#fff;--soft:#ececf0;--ink:#17171a;--muted:#73737a;--line:#dedee3;--strong:#17171a;--onstrong:#fff;--bad:#e5534b;--ok:#2f9e6d}
 @media (prefers-color-scheme:dark){:root{--bg:#121214;--card:#1d1d20;--soft:#2a2a2e;--ink:#ececee;--muted:#8e8e94;--line:#303035;--strong:#fff;--onstrong:#111;--bad:#f87068;--ok:#46c08c}}
@@ -544,7 +544,7 @@ body[data-tab=cat]{--w1:var(--c);--w2:var(--c)}
 :root:not([data-theme=light]) body[data-tab=cat]{--w1:var(--c);--w2:var(--c)}}
 #q,.chips select,#view .wide{background-color:var(--card)}
 #view .card .wide{background-color:var(--fill)}
-#wash{position:fixed;inset:0 0 auto;height:380px;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--w1) var(--deep),var(--bg)),color-mix(in srgb,var(--w2) var(--deep2),var(--bg)) 45%,var(--bg))}
+#wash{position:fixed;inset:0 0 auto;height:380px;pointer-events:none;--from:color-mix(in srgb,var(--w1) var(--deep),var(--bg));background:var(--from) linear-gradient(var(--from),color-mix(in srgb,var(--w2) var(--deep2),var(--bg)) 45%,var(--bg))}
 .card,.fcard{border-radius:24px}
 .gh{margin:24px 4px 10px;font-size:21px;line-height:26px;font-weight:700;letter-spacing:-.5px;color:var(--ink)}
 .gh:first-child{margin-top:4px}
@@ -1369,9 +1369,16 @@ const VIEWS={
     return[main,look,add_,data,group(item('Вихід','#ff3b30','Вийти з акаунта',()=>signOutNow(),'danger')),el('div','Іконки: Solar, 480 Design (CC BY 4.0)','muted credit')];
   }
 };
+// iOS paints the strip with the clock itself, in the theme colour: it gets the colour the wash begins with, darker under an open sheet.
+function clockStrip(){
+  const n=(getComputedStyle($('wash')).backgroundColor.match(/[\d.]+(?:e-?\d+)?/g)||[]).map(Number),k=getComputedStyle($('wash')).backgroundColor.startsWith('color')?255:1;if(n.length<3)return;
+  const shade=$('dim').classList.contains('on')?1-Number(getComputedStyle($('dim')).backgroundColor.match(/[\d.]+(?=\)$)/)?.[0]||0):1;
+  const hex='#'+n.slice(0,3).map(x=>Math.round(Math.min(255,x*k)*shade).toString(16).padStart(2,'0')).join('');
+  for(const m of document.querySelectorAll('meta[name=theme-color]'))if(m.content!==hex)m.content=hex;
+}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>clockStrip());
 function applyTheme(){
   const t=cfg.theme||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
-  document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=t?(t==='dark'?'#000000':'#f2f2f7'):m.media.includes('dark')?'#000000':'#f2f2f7');
 }
 async function exportCsv(){
   const cell=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
@@ -1387,12 +1394,12 @@ function render(){
     const c=card();c.className='card login';
     if(authState===false)add(c,el('p','Увійдіть, щоб бачити свої витрати на всіх пристроях'),btn('Увійти через Google',()=>signIn(),'primary'));
     else c.append(el('div','Завантаження…','muted'));
-    $('top').replaceChildren();$('view').replaceChildren(c);return;
+    $('top').replaceChildren();$('view').replaceChildren(c);clockStrip();return;
   }
   $('fab').hidden=$('nav').hidden=false;
   applyTheme();
   // The wash behind the page has its own tone on each tab, and the colour of a category where one is open.
-  const hue=tab==='rep'?repCat&&hueOf(repCat):tab==='ico'&&hueOf(icoCat);document.body.dataset.tab=hue?'cat':{bud:'dash',tx:'tx',rep:'rep',dash:'dash'}[tab]||'set';if(hue)tint(document.body,hue);else document.body.style.removeProperty('--c');
+  const hue=tab==='rep'?repCat&&hueOf(repCat):tab==='ico'&&hueOf(icoCat);document.body.dataset.tab=hue?'cat':{bud:'dash',tx:'tx',rep:'rep',dash:'dash'}[tab]||'set';if(hue)tint(document.body,hue);else document.body.style.removeProperty('--c');clockStrip();
   $('title').textContent=tab==='dash'?monthTitle(slideM||todayStr().slice(0,7)):{bud:'Бюджет',tx:'Транзакції',cats:'Категорії',reg:'Регулярні',ico:'Категорія',acc:'Валюти',quick:'Швидкі витрати'}[tab]||TABS.find(t=>t[0]===tab)[1];
   $('fab').disabled=!canAdd();
   const keep={};['newCat','rules'].forEach(i=>{if($(i))keep[i]=$(i).value});
@@ -1844,7 +1851,7 @@ function openSheet(it,saved,rule,quick){
   for(const k of['date','code'])$(k).value=draft[k];
   draft.text=$('desc').value=draft.memo?draft.desc+'\n'+draft.memo:draft.desc;
   $('del').hidden=!draft.orig&&!rule?.id&&!pre?.id;$('del').textContent='Видалити';$('del').dataset.sure='';
-  $('save').disabled=busy;clearTimeout(closing);$('sheet').className=pre?'pre':'';$('sheet').style.cssText='';$('sheet').hidden=false;lockPage(true);$('dim').className='on';
+  $('save').disabled=busy;clearTimeout(closing);$('sheet').className=pre?'pre':'';$('sheet').style.cssText='';$('sheet').hidden=false;lockPage(true);$('dim').className='on';clockStrip();
   $('sugg').hidden=true;say('');fitText();$('body').scrollTop=0;$('scan').hidden=!!draft.orig||!!rule||!!pre;
   renderParts();showRate();fitText();hintCats();
   // Focus first, while the sheet stands at its final place: then the keyboard opens at once and the page does not jump.
@@ -1869,7 +1876,6 @@ $('sheet').addEventListener('focusin',e=>{
   const low=e.target.getBoundingClientRect().bottom-(innerHeight-kbHeight-84);if(low>0)b.scrollTop+=low;
 });
 $('sheet').addEventListener('focusout',()=>setTimeout(()=>{if(!typing(document.activeElement))$('sheet').classList.remove('kb')},60));
-$('scroll').addEventListener('scroll',()=>{$('wash').style.opacity=Math.max(0,1-$('scroll').scrollTop/280)},{passive:true});
 const lockPage=on=>{$('scroll').style.overflowY=on?'hidden':''};
 // Typing in the page: the bars step aside, and scrolling puts the keyboard away.
 {
@@ -1914,7 +1920,7 @@ $('dim').onclick=()=>{if(draft&&(draft.expr!==draft.expr0||$('desc').value!==(dr
 }
 let closing=0;
 function closeSheet(){
-  const e=$('sheet');draft=null;delete lastPill.cur;document.activeElement?.blur();lockPage(false);$('dim').className='';
+  const e=$('sheet');draft=null;delete lastPill.cur;document.activeElement?.blur();lockPage(false);$('dim').className='';clockStrip();
   e.classList.remove('in','kb','covered');e.classList.add('out');clearTimeout(closing);closing=setTimeout(()=>{e.hidden=true;e.className='';e.style.cssText=''},calm.matches?0:270);
 }
 for(const e of document.querySelectorAll('[data-ic]'))e.prepend(ic(e.dataset.ic));
