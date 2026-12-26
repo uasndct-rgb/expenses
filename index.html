@@ -721,12 +721,39 @@ function restore(){
   try{
     const u=local.get('uid'),i=JSON.parse(local.get('items')),c=JSON.parse(local.get('cfg'));
     if(!u||!Array.isArray(i)||!c)return;
-    uid=u;items=i;cfg=withDefaults(c);authState=warm=true;
+    uid=u;items=withPending(i);cfg=withDefaults(c);authState=warm=true;
   }catch(e){local.clear()}
 }
 function keepLocal(){clearTimeout(keepTimer);keepTimer=setTimeout(flushLocal,800)}
 function flushLocal(){if(!keepTimer)return;clearTimeout(keepTimer);keepTimer=0;if(!uid||!gotItems||!gotCfg)return;local.set('items',JSON.stringify(items));local.set('cfg',JSON.stringify(cfg));local.set('uid',uid)}
 addEventListener('pagehide',flushLocal);
+// ----- outbox: a new expense is written to the phone first and leaves the list once the server has it -----
+const sending=new Set();
+const outbox={
+  all:()=>{try{const l=JSON.parse(local.get('outbox'));return Array.isArray(l)?l:[]}catch(e){return[]}},
+  // Written directly: a failure here must not wipe the other saved data.
+  save:l=>{try{localStorage.setItem('expenses.outbox',JSON.stringify(l))}catch(e){}},
+  put:(id,item)=>outbox.save([...outbox.all().filter(x=>x.id!==id),{uid,id,item}]),
+  drop:id=>{const l=outbox.all();if(l.some(x=>x.id===id))outbox.save(l.filter(x=>x.id!==id))}
+};
+const withPending=list=>{const more=outbox.all().filter(x=>x.uid===uid&&!list.some(i=>i.id===x.id));return more.length?[...list,...more.map(x=>({id:x.id,...x.item}))]:list};
+async function drain(){
+  let sent=0;
+  for(const x of outbox.all()){
+    if(x.uid!==uid||sending.has(x.id)||!ready())continue;
+    sending.add(x.id);
+    try{
+      const {id,item}=x;
+      // Closed before the rate arrived: the rate of the expense's own date is taken now.
+      if(!(item.r>0)){const q=await fetchRate(item.cur,item.date);item.r=q?.cur||rateOf(item.cur);item.usd=q?.usd||cfg.rates.USD}
+      if(!(item.r>0)||!outbox.all().some(y=>y.id===id))continue;
+      item.cat=named(item.cat);
+      await db.doc('data/users/'+uid+'/'+id).set(item);outbox.drop(id);sent++;
+    }catch(e){status('Не всі витрати надіслано, спробую ще раз при наступному запуску')}
+    finally{sending.delete(x.id)}
+  }
+  if(sent){status('Збережено');backup(false)}
+}
 // A new expense may be started at once; saving waits for the connection.
 const canAdd=()=>ready()||warm&&navigator.onLine;
 const waitLive=async()=>{for(let i=0;i<150&&!ready();i++)await new Promise(ok=>setTimeout(ok,100));return ready()};
@@ -1645,11 +1672,7 @@ function texts(d){
 $('save').onclick=async()=>{
   const d=draft;if(busy||!d)return;
   const warn=say;say('');
-  if(!ready()){
-    if(!canAdd())return warn('Немає звʼязку зі сховищем');
-    busy=true;warn('Підключаюся…');const live=await waitLive();busy=false;
-    if(draft!==d)return;if(!live)return warn('Немає звʼязку зі сховищем. Спробуйте ще раз');say('');
-  }
+  if(!ready()&&(d.orig||d.rule||!canAdd()))return warn('Немає звʼязку зі сховищем');
   const amount=calc(d.expr),cur=curCode(),date=$('date').value||todayStr();
   if(!(amount>0)){$('amtBtn').focus();shake($('amtBtn'));return warn('Введіть суму')}
   if(!cur)return warn('Введіть код валюти: 3 латинські літери');
@@ -1668,27 +1691,32 @@ $('save').onclick=async()=>{
   const item={type:'exp',amount,cur,date,wallet:d.orig?.wallet||'',cat:$('cat').value,...texts(d),parts};
   const same=d.orig&&d.orig.cur===cur&&d.orig.date===date;
   busy=true;$('save').disabled=true;
+  const id=d.orig?d.orig.id:newId();
+  if(d.orig)outbox.drop(id);else{sending.add(id);outbox.put(id,cur==='EUR'?{...item,r:1}:d.manual&&typed>0?{...item,r:typed}:item)}
+  const undo=()=>{busy=false;$('save').disabled=false;if(!d.orig){outbox.drop(id);sending.delete(id)}};
   const q=same?null:(warn(cur==='EUR'?'Зберігаю…':'Беру курс із мережі…'),await fetchRate(cur,date));
   const r=cur==='EUR'?1:d.manual&&typed>0?typed:q?.cur||(same?d.orig.r:0)||typed||rateOf(cur);
-  if(!(r>0)){busy=false;$('save').disabled=false;return warn('Введіть курс: скільки '+cur+' за 1 EUR')}
+  if(!(r>0)){undo();return warn('Введіть курс: скільки '+cur+' за 1 EUR')}
   // A typed rate far from the network one is usually a slip: ask once more.
-  if(cur!=='EUR'&&d.manual&&q&&(r/q.cur>1.25||r/q.cur<.8)&&d.sure!==r){d.sure=r;busy=false;$('save').disabled=false;return warn('Курс у мережі '+Math.round(q.cur*100)/100+' '+cur+' за 1 EUR. Перевірте або натисніть «Зберегти» ще раз')}
+  if(cur!=='EUR'&&d.manual&&q&&(r/q.cur>1.25||r/q.cur<.8)&&d.sure!==r){d.sure=r;undo();return warn('Курс у мережі '+Math.round(q.cur*100)/100+' '+cur+' за 1 EUR. Перевірте або натисніть «Зберегти» ще раз')}
   item.r=r;item.usd=cur==='USD'?r:(same&&d.orig.usd)||q?.usd||cfg.rates.USD;
-  const id=d.orig?d.orig.id:newId();
+  const late=!d.orig&&!ready();
+  if(!d.orig)outbox.put(id,item);
   try{
-    await db.doc('data/users/'+uid+'/'+id).set(item);
+    if(late){items=withPending(items);sending.delete(id)}
+    else{await db.doc('data/users/'+uid+'/'+id).set(item);outbox.drop(id);sending.delete(id)}
     // Only network rates are remembered for later.
     if(q){cfg.rates.USD=q.usd;if(cur!=='EUR')cfg.rates[cur]=q.cur}saveCfg();
     busy=false;flash=id;if(draft===d)closeSheet();month=date.slice(0,7);render();
-    status(cur==='EUR'||same||q||d.manual?'Збережено':'Збережено. Курс із мережі не отримано, взято останній');
-    backup(false);
-  }catch(e){busy=false;$('save').disabled=false;warn('Не збережено, спробуйте ще раз')}
+    status(late?'Надсилаю…':cur==='EUR'||same||q||d.manual?'Збережено':'Збережено. Курс із мережі не отримано, взято останній');
+    if(late){if(ready())drain()}else backup(false);
+  }catch(e){undo();warn('Не збережено, спробуйте ще раз')}
 };
 $('del').onclick=async()=>{
   const b=$('del'),d=draft;if(!ready())return;
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно видалити?';return}
   if(d.rule){cfg.recurring=cfg.recurring.filter(x=>x.id!==d.rule.id);saveCfg();closeSheet();return render()}
-  try{await db.doc('data/users/'+uid+'/'+d.orig.id).delete();closeSheet();backup(false)}catch(e){status('Не вдалося видалити')}
+  try{outbox.drop(d.orig.id);await db.doc('data/users/'+uid+'/'+d.orig.id).delete();closeSheet();backup(false)}catch(e){status('Не вдалося видалити')}
 };
 
 // Firestore behind the same small interface the screens use.
@@ -1750,11 +1778,11 @@ function watch(){
   let shown=warm,paintTimer=0;
   // Nothing changed since the last visit: the redraw waits for the opening motion to end.
   const paint=same=>{clearTimeout(paintTimer);if(same&&warm)paintTimer=setTimeout(render,Math.max(0,entered+1200-performance.now()));else render()};
-  const done=()=>{if(gotItems&&gotCfg){if(!shown){shown=true;enter()}autoPay();clearTimeout(timer);if($('status').textContent.startsWith('Підключення')||$('status').textContent.startsWith('Немає'))status('')}};
+  const done=()=>{if(gotItems&&gotCfg){if(!shown){shown=true;enter()}autoPay();drain();clearTimeout(timer);if($('status').textContent.startsWith('Підключення')||$('status').textContent.startsWith('Немає'))status('')}};
   const fail=()=>{gotItems=gotCfg=false;status('Помилка звʼязку зі сховищем. Перевірте правила Firestore');render()};
   unsub.push(db.collection('data/users/'+uid).onSnapshot(s=>{
     if(s.metadata?.fromCache&&!gotItems)return;
-    const first=!gotItems;items=s.docs.map(d=>({id:d.id,...d.data()}));
+    const first=!gotItems;items=withPending(s.docs.map(d=>({id:d.id,...d.data()})));
     gotItems=true;paint(first&&JSON.stringify(items)===local.get('items'));done();keepLocal();
   },fail));
   unsub.push(db.doc('data/users/'+uid+'/lists/config/main').onSnapshot(s=>{
