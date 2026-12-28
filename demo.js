@@ -72,9 +72,11 @@ $('scan').onclick=()=>{scanFile(new File([],'receipt.jpg'));say(T('Це зраз
 window.APP_CHECK_KEY='';document.body.classList.add('demo');
 
 // ----- what tells that this is a demo -----
+// The licence of the icons asks to name their author where others see them.
+const credit=()=>{const a=el('a',L('Іконки: Solar, 480 Design (CC BY 4.0)'),'credit');a.href='https://github.com/480-Design/Solar-Icon-Set';a.target='_blank';a.rel='noopener';return a};
 const about=()=>T('Витрати вигадані. Усе, що додасте чи зміните, бачите лише ви, а після оновлення сторінки демо почнеться спочатку.','The expenses are invented. Whatever you add or change is seen only by you, and the demo starts over when the page is reloaded.');
 waitCard=()=>add(el('section',null,'card catlist sumcard'),rowOf(mark('Star','#f5a300'),L('Демоверсія'),L('Дані вигадані, зміни бачите лише ви'),null,'',openMe));
-openMe=()=>openPane({title:()=>L('Демоверсія'),view:()=>[add(el('div',null,'mehead'),face(),el('b',L('Витрати'))),el('div',about(),'foot_ mid_ muted copy'),btn(L('Почати спочатку'),()=>location.reload(),'wide')]});
+openMe=()=>openPane({title:()=>L('Демоверсія'),view:()=>[add(el('div',null,'mehead'),face(),el('b',L('Витрати'))),el('div',about(),'foot_ mid_ muted copy'),btn(L('Почати спочатку'),()=>location.reload(),'wide'),credit()]});
 $('me').onclick=()=>openMe();
 Object.assign(EN,{'Демоверсія':'Demo','Дані вигадані, зміни бачите лише ви':'Invented data, only you see changes','Почати спочатку':'Start over','Інше':'Other'});
 uid='demo';authState=true;setMe({displayName:T('Демо','Demo'),email:'',photoURL:''});watch();

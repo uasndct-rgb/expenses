@@ -214,7 +214,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .catbtn{min-height:44px;text-align:left;max-width:100%}
 .hint{padding:4px 0 8px}
 .crow.danger .ico{color:var(--bad)}
-.credit{text-align:center;font-size:13px;margin:4px 0 12px}
+.credit{display:block;text-align:center;font-size:13px;margin:16px 0 0;color:var(--muted);text-decoration:none}
 .icohead{display:grid;justify-items:center;gap:10px;margin:8px 0 18px}
 .icobig{width:88px;height:88px;border-radius:50%;background:var(--card);display:grid;place-items:center}
 .icobig .ic{width:44px;height:44px}
@@ -2041,8 +2041,8 @@ const VIEWS={
     const file=el('input');file.type='file';file.accept='.csv,.json,text/csv,application/json';file.hidden=true;
     file.onchange=()=>importFile(file.files[0]);
     const data=group(item('Імпорт','#3a6ff0',L('Імпортувати з файлу'),()=>file.click()),item('Експорт','#12b0a6',L('Експорт у CSV'),exportCsv),item('Хмара','#1ba7e0',L('Копія на Google Диск'),()=>backup(true)),file),foot=add(el('div',null,'foot_'),...copyNote(),el('div',L('Записів у базі: {}',items.length),'muted copy'));
-    if(DEMO)return[...blocks,group(item('Експорт','#12b0a6',L('Експорт у CSV'),exportCsv)),el('div',L('Іконки: Solar, 480 Design (CC BY 4.0)'),'muted credit')];
-    return[...blocks,data,foot,group(item('Вихід','#ff3b30',L('Вийти з акаунта'),()=>signOutNow(),'danger')),el('div',L('Іконки: Solar, 480 Design (CC BY 4.0)'),'muted credit')];
+    if(DEMO)return[...blocks,group(item('Експорт','#12b0a6',L('Експорт у CSV'),exportCsv))];
+    return[...blocks,data,foot,group(item('Вихід','#ff3b30',L('Вийти з акаунта'),()=>signOutNow(),'danger'))];
   }
 };
 // iOS paints the strip with the clock itself, in the theme colour: it gets the colour the wash begins with, darker under an open sheet.
