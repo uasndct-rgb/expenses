@@ -3665,11 +3665,17 @@ addEventListener('offline',()=>{status('');render()});
 addEventListener('online',()=>{status('');render();if(!db)connect();else if(ready())drain()});
 addEventListener('visibilitychange',()=>{if(!document.hidden&&ready()&&outbox.ids().size)drain()});
 if(DEMO)cfg.ui='';
+// A refresh comes back to the page it was made on, with its month, search and filters; a new start opens the home page.
+function keepPlace(){try{sessionStorage.setItem('expenses.place',JSON.stringify({tab,month,repPer,repCat,repCur,repAcc,q,txF}))}catch(x){}}
+try{
+  const x=JSON.parse(sessionStorage.getItem('expenses.place'));sessionStorage.removeItem('expenses.place');
+  if(x&&VIEWS[x.tab]){({tab,month,repPer,repCat,repCur,repAcc,q}=x);txF={...noTxF(),...x.txF}}
+}catch(x){}
 restore();render();if(warm){status('');enter()}connect();
 if(!DEMO&&'serviceWorker'in navigator){
   // A new version found in the background is applied at once if nothing has been touched yet, otherwise at the next start.
   let touched=false;addEventListener('pointerdown',()=>touched=true,{once:true,capture:true});
-  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='new-version'&&!touched&&!draft&&performance.now()<15000)location.reload()});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='new-version'&&!touched&&!draft&&performance.now()<15000){keepPlace();location.reload()}});
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
@@ -3713,7 +3719,7 @@ if(!DEMO&&'serviceWorker'in navigator){
     // Skip the browser cache so a new version is picked up at once.
     try{await Promise.all([...[location.href,'config.js'].map(u=>fetch(u,{cache:'reload'})),wait(600)])}
     catch(x){show('',L('Немає інтернету'));await wait(1100);busy=false;return back()}
-    try{sessionStorage.setItem('expenses.pulled','1')}catch(x){}
+    keepPlace();try{sessionStorage.setItem('expenses.pulled','1')}catch(x){}
     location.reload();
   });
   page.addEventListener('touchcancel',()=>{if(!busy)back()});
