@@ -2413,7 +2413,9 @@ async function readReceipt(file,on){
   const line={t:S.string(),p:S.number(),c:category},items=S.array({items:S.object({properties:line})}),spelt=S.array({items:S.object({properties:{o:S.string(),...line}})});
   const start='This is a photo of a shop receipt'+(cfg.kit?.shop||'')+'. ',lines='items has every purchased line. t says in natural '+aiLang()+' what the product is, in two to five words, starting with a capital letter: '+
     'read the shop abbreviations, brand names and flavours, and name the kind of product rather than transliterating the sounds (keep brand names in Latin letters, leave out weights and quantities). '+
-(cfg.kit?.tips||'')+'If a line cannot be understood, put the original text in t instead of guessing. p is the line price after discounts. c is the best category. Do not invent lines.'+rules;
+(cfg.kit?.tips||'')+'If a line cannot be understood, put the original text in t instead of guessing. Check the spelling of t. p is the line price after discounts, the amount printed at the right end of the row with the name of that product. '+
+    'A row that only has a quantity and a unit price, such as 2.000 x 0.59, is not a product and has no price of its own. It belongs to the product whose line price equals quantity times unit price: on some receipts (Bulgarian ones, for example) that is the row BELOW it, on others the row above. Never use it for the price of the other neighbour. '+
+    'c is the best category. Do not invent lines.'+rules;
   let fine=null,told=false,n=0;const better=()=>fine||=ask({items:spelt},start+lines+' o is the text of the line exactly as printed.',{models:MODELS.slice(1),data,sec:50}).then(x=>x.items,()=>null);
   const late=setTimeout(better,3000);
   try{
@@ -2428,8 +2430,17 @@ async function readReceipt(file,on){
       }});
     if(!told)on.head(x);
     let list=Array.isArray(x.items)?x.items:[];if(!list.length)list=await better()||[];
-    mark('list');return{list,fine:better(),spent,mark};
+    mark('list');return{list,fine:better().then(l=>recheck(l,list,receiptNum(x.total),(prompt,sec)=>ask({items:spelt},start+lines+' o is the text of the line exactly as printed. '+prompt,{models:MODELS.slice(1),data,sec}).then(y=>y.items))),spent,mark};
   }finally{clearTimeout(late)}
+}
+// When the prices do not add up to the sum paid, one of them was probably read from the wrong row: the strong model looks once more and is told what does not fit.
+// Its answer counts only if it comes closer to the sum.
+async function recheck(fine,quick,total,again){
+  const off=l=>Math.abs(cents(l.reduce((n,x)=>n+receiptNum(x.p),0)-total)),had=fine?.length?fine:quick;
+  if(!total||!had?.length||off(had)<.01)return fine;
+  const next=await again('An earlier reading gave these prices: '+JSON.stringify(had.map(x=>[x.o||x.t,x.p]))+'. They add up to '+cents(had.reduce((n,x)=>n+receiptNum(x.p),0))+', but the amount paid is '+total+
+    '. Read every row again and correct prices taken from a neighbouring row and lines that are missing or doubled. Give only what is printed: if the prices are right and the difference is a discount on the whole receipt or something else, leave them as they are.',50).catch(()=>null);
+  return Array.isArray(next)&&next.length&&off(next)<off(had)?next:fine;
 }
 const notOnReceipts=()=>cfg.kit?.skip||['Home','Shopping'];
 const receiptNum=v=>Number.isFinite(v)&&v>0?Math.round(v*100)/100:0;
