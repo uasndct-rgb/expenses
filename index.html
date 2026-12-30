@@ -596,11 +596,12 @@ nav button.on{color:var(--acc)}nav .ic{overflow:visible}nav .ic path{transform-b
 .bars em{position:absolute;left:0;right:0;bottom:calc(21px + 96px*var(--at));border-top:2px dotted var(--muted);pointer-events:none}
 .bars.days{gap:6px;margin:0 -16px;padding:18px 16px 0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.bars.days::-webkit-scrollbar{display:none}
 .bars.days button{flex:none;width:26px}.bars.days span{position:relative;height:110px}.bars.days .hot{background:color-mix(in srgb,var(--ink) 48%,transparent)}.bars.days .on .hot{background:var(--c)}.bars.days .on .hot+i{background:color-mix(in srgb,var(--c) 50%,transparent)}
-.bars.days .hot:has(+i){border-radius:5px 5px 0 0}.bars.days .hot+i{border-radius:0 0 5px 5px}
-.bars.days .none{height:3px}.bars.days em{left:-3px;right:-3px;opacity:.75}.bars.days small{text-align:center}.bars.days .now small{color:var(--ink);font-weight:600}
+.bars.days .free{background:color-mix(in srgb,var(--ink) 9%,transparent)}.bars.days .on .free{background:color-mix(in srgb,var(--c) 25%,transparent)}
+.bars.days i:has(+i){border-radius:5px 5px 0 0}.bars.days i+i{border-radius:0 0 5px 5px}
+.bars.days .none{height:3px}.bars.days small{text-align:center}.bars.days .now small{color:var(--ink);font-weight:600}
 .dnote{margin-top:8px;font-size:14px;line-height:18px;color:var(--ink)}
 .hkey{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:13px;line-height:17px;color:var(--muted)}
-.hkey span{display:flex;align-items:center;gap:6px}.hkey span::before{content:'';width:9px;height:9px;border-radius:3px;background:var(--c)}.hkey .k2::before{background:var(--rent)}.hkey .k4::before{background:color-mix(in srgb,var(--ink) 48%,transparent)}.hkey .k3::before{width:16px;height:0;border-radius:0;background:none;border-top:2px dotted var(--muted)}
+.hkey span{display:flex;align-items:center;gap:6px}.hkey span::before{content:'';width:9px;height:9px;border-radius:3px;background:var(--c)}.hkey .k2::before{background:var(--rent)}.hkey .k5::before{background:color-mix(in srgb,var(--ink) 16%,transparent)}.hkey .k4::before{background:color-mix(in srgb,var(--ink) 48%,transparent)}.hkey .k3::before{width:16px;height:0;border-radius:0;background:none;border-top:2px dotted var(--muted)}
 .share{padding:16px 0 4px}.sline{display:flex;gap:2px;padding:10px 0;margin:-10px 0;cursor:pointer}
 .sline i{flex:1 1 0;min-width:3px;height:30px;background:var(--c);border-radius:3px;transition:opacity .2s var(--io),transform .2s var(--io)}.sline i:first-child{border-radius:10px 3px 3px 10px}.sline i:last-child{border-radius:3px 10px 10px 3px}
 .sline .off{opacity:.28}.sline .on{transform:scaleY(1.2)}
@@ -1525,7 +1526,8 @@ function repData(k){
 }
 // One category in a month: a bar per day, scrolled sideways. The limit of a day is what was left of the month's limit that morning,
 // shared equally by the days still to go: spend less and the next days get more. Days ahead share what is left now.
-// Colours as in the bars of months: grey, the day picked (at first today) in the colour of the category; what went over is the fuller shade.
+// Colours as in the bars of months: grey, the day picked (at first today) in the colour of the category; what went over is the fuller shade,
+// and what could still be spent stands pale on top.
 function dayShares(byDay,lim,today){
   const days=byDay.length-1,sum=byDay.reduce((a,b)=>a+b,0),out=[0];let left=lim;
   for(let d=1;d<=days;d++){out.push(Math.max(0,d<=today?left/(days-d+1):(lim-sum)/(days-today)));left-=byDay[d]}
@@ -1546,14 +1548,14 @@ function limitDays(c,k,list,lim){
   for(let d=1;d<=days;d++){
     const v=byDay[d],x=over(d),t=el('span'),b=btn(null,()=>{on=on===d?0:d;light();note.textContent=on?about(d):tap},live&&d===day?'now':'');
     const part=(v,cls)=>{const i=el('i',null,cls);i.style.height=v/max*100+'%';t.append(i)};
-    if(x)part(x,'hot');if(v-x>0)part(v-x,'');else if(!x)t.append(el('i',null,'none'));
-    if(share?.[d]){const line=el('em');line.style.bottom=share[d]/max*100+'%';t.append(line)}
+    const free=share?Math.max(0,share[d]-Math.max(0,v)):0;
+    if(x)part(x,'hot');if(free>=.005)part(free,'free');if(v-x>0)part(v-x,'');if(!t.children.length)t.append(el('i',null,'none'));
     b.setAttribute('aria-label',about(d));plot.append(add(b,t,el('small',String(d))));
   }
   light();
   // Today stands at the right edge, with the days before it in view.
   if(live)requestAnimationFrame(()=>{const b=plot.children[day-1];plot.scrollLeft=b.offsetLeft+b.offsetWidth+16-plot.clientWidth});
-  c.append(plot);if(share)c.append(add(el('div',null,'hkey'),el('span',live?L('ліміт на сьогодні {}',avg(share[day])):L('ліміт на день'),'k3'),el('span',L('перевитрата'),'k4')));
+  c.append(plot);if(share)c.append(add(el('div',null,'hkey'),el('span',live?L('ліміт на сьогодні {}',avg(share[day])):L('ліміт на день'),'k5'),el('span',L('перевитрата'),'k4')));
   return add(c,note);
 }
 function repHero(k,byDays){
