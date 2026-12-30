@@ -444,7 +444,7 @@ nav,#fab{transition:transform .4s var(--io),opacity .3s var(--io)}
 /* the keyboard is see-through: do not let the blue button shine from under it */
 .foot{transition:opacity .2s var(--io)}
 #sheet.covered .foot{opacity:0;pointer-events:none}
-@media (prefers-reduced-motion:no-preference){.enter .on .run,.enter .lline,.play .lline{animation:wipe 1.1s var(--io) backwards}}
+@media (prefers-reduced-motion:no-preference){.enter .on .run,.play .wchart .run,.enter .lline,.play .lline{animation:wipe 1.1s var(--io) backwards}}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 .icname{width:min(280px,100%);text-align:center;font-size:20px;font-weight:600;min-height:44px}
 .icohead .muted{text-align:center;max-width:300px}
@@ -541,6 +541,7 @@ body{--w1:#a9cdfb;--w2:#cfe0fb}
 .wchart .spent,.wchart .even{fill:none}.wchart .spent{stroke:var(--acc);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 .wchart .even{stroke:var(--third);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:.1 6}
 .wchart circle{fill:var(--acc);stroke:var(--card);stroke-width:3}
+.hero .wchart .spent{stroke:var(--c)}.hero .wchart circle{fill:var(--c)}
 .wchart text{font-size:11px;font-weight:600;fill:var(--muted)}
 .wset{min-height:44px;color:var(--tint)}
 .wmust{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--sep);font-size:16px;text-align:left}
@@ -854,6 +855,7 @@ const EN={
 'Витрат немає.':'No expenses.','Торік':'Last year','Зазвичай':'Usually','{} таких витрат немає.':'{}: no such expenses.',' на це число.':' by this day.',
 'Стільки ж, скільки {}{}':'About the same as {}{}',' більше':' more',' менше':' less','На {}{}, ніж {}{}':'{}{} than {}{}','У середньому {} на місяць.':'{} per month on average.',
 '{} понад ліміт {}':'{} over the limit of {}','Ще {} до ліміту {}':'{} left to the limit of {}','До кінця місяця вийде близько {}.':'About {} by the end of the month.','решта':'the rest',
+'Ліміт перевищено {}':'Over the limit since {}','Ліміт буде перевищено {}':'Over the limit from {}','Ліміт вичерпано':'Limit used up','Ліміт {} витримано':'Limit of {} kept','Сьогодні можна витратити ще {}':'You can spend {} more today','До ліміту можна по {} на день':'{} a day keeps you within the limit',
 'зазвичай {} за місяць':'usually {} per month','Натисніть на колір':'Tap a colour','Змінити категорію':'Edit category','Відкрити у звітах':'Open in reports','{} немає':'{}: nothing',
 'Підсумок {}':'Summary: {}','Звичайний місяць: стільки ж, скільки зазвичай.':'A usual month: about the same as always.','На {}{}, ніж зазвичай.':'{}{} than usual.',
 ', на {} понад бюджет':', {} over the budget',', у бюджеті залишилось {}':', {} left in the budget','Що виросло':'What went up','Що зменшилося':'What went down',
@@ -1391,12 +1393,16 @@ function flow(was){
 }
 // Spending by days, added up, against an even pace that ends at the budget.
 function paceChart(m,withRent,limit){
-  const[y,n]=m.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),upTo=m===now.slice(0,7)?Number(now.slice(8)):days,W=329,H=112,byDay=Array(days+1).fill(0);
+  const[y,n]=m.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),upTo=m===now.slice(0,7)?Number(now.slice(8)):days,byDay=Array(days+1).fill(0);
   for(const i of inMonth(m))for(const p of partsOf(i))if(withRent||!cfg.fixed.includes(p.cat))byDay[Math.min(days,Number(String(i.date).slice(8))||1)]+=inBase(i,p.amount);
-  const pts=[[0,0]];let sum=0;for(let d=1;d<=upTo;d++){sum+=byDay[d];pts.push([d/days*W,sum])}
+  return dayLine(byDay,upTo,limit,'wf'+m,'--acc');
+}
+// The line itself. The limit is either an even pace that ends at it, or with flat a level to stay under.
+function dayLine(byDay,upTo,limit,id,hue,flat){
+  const days=byDay.length-1,W=329,H=112,pts=[[0,0]];let sum=0;for(let d=1;d<=upTo;d++){sum+=byDay[d];pts.push([d/days*W,sum])}
   const max=Math.max(sum,limit,1)*1.08,Y=v=>(H-2-v/max*(H-10)).toFixed(1),line='M'+pts.map(p=>p[0].toFixed(1)+' '+Y(p[1])).join('L'),[x,v]=pts.at(-1),e=el('div',null,'wchart');
-  e.innerHTML='<svg viewBox="0 0 329 131" aria-hidden="true"><defs><linearGradient id="wf'+m+'" x1="0" y1="0" x2="0" y2="1"><stop style="stop-color:var(--acc)" stop-opacity=".3"/><stop offset="1" style="stop-color:var(--acc)" stop-opacity="0"/></linearGradient></defs>'+
-    (limit?'<path class="even" d="M0 '+Y(0)+'L329 '+Y(limit)+'"/>':'')+'<g class="run"><path d="'+line+'L'+x.toFixed(1)+' '+H+'L0 '+H+'Z" fill="url(#wf'+m+')"/><path class="spent" d="'+line+'"/></g><circle cx="'+Math.min(W-7,x).toFixed(1)+'" cy="'+Y(v)+'" r="6"/>'+
+  e.innerHTML='<svg viewBox="0 0 329 131" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop style="stop-color:var('+hue+')" stop-opacity=".3"/><stop offset="1" style="stop-color:var('+hue+')" stop-opacity="0"/></linearGradient></defs>'+
+    (limit?'<path class="even" d="M0 '+Y(flat?limit:0)+'L329 '+Y(limit)+'"/>':'')+'<g class="run"><path d="'+line+'L'+x.toFixed(1)+' '+H+'L0 '+H+'Z" fill="url(#'+id+')"/><path class="spent" d="'+line+'"/></g><circle cx="'+Math.min(W-7,x).toFixed(1)+'" cy="'+Y(v)+'" r="6"/>'+
     [1,10,20,days].map((d,k)=>'<text y="129" x="'+(k===3?W:(d-1)/days*W).toFixed(1)+'"'+(k===3?' text-anchor="end"':'')+'>'+d+'</text>').join('')+'</svg>';
   return e;
 }
@@ -1462,7 +1468,7 @@ function limitsCard(m){
   h.onclick=()=>{month=m;go('bud')};box.append(h);
   for(const{k,spent,limit}of all.slice(0,Math.max(5,all.filter(x=>x.spent>x.limit).length))){
     const over=spent>limit,pc=Math.round(spent/limit*100)+'%',row=tint(el('div',null,'card lim'+(over?' over':'')),hueOf(k)),sums=el('span',null,'lsum');
-    const open=btn(null,()=>openDetails({k:m,cat:k}),'lopen');open.setAttribute('aria-label',L('{}: {} ліміту',k,pc));
+    const open=btn(null,()=>openDetails({k:m,cat:k,days:true}),'lopen');open.setAttribute('aria-label',L('{}: {} ліміту',k,pc));
     add(sums,setSum(el('b'),spent),el('span',L('з {}',total(limit))));add(open,catLabel(k),sums,dayBars(m,k),limitLine(spent,limit,k));
     const left=btn(cfg.ringPct?pc:over?L('+{} понад ліміт',money(spent-limit,cfg.base,0)):L('ще {}',money(limit-spent,cfg.base,0)),()=>{if(!ready())return;cfg.ringPct=!cfg.ringPct;saveCfg();render()},'lleft');
     box.append(add(row,open,left));
@@ -1517,7 +1523,17 @@ function repData(k){
   }
   return{list,refs,before,word,live,of,done:list.filter(i=>i.date<=today),usual:f=>median(refs.map(f))};
 }
-function repHero(k){
+// One category in a month, day by day, against its limit. Expenses dated ahead are in the sum, so the line goes on to them.
+function limitDays(c,k,list,lim){
+  const[y,n]=k.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),live=k===now.slice(0,7),day=Number(now.slice(8)),byDay=Array(days+1).fill(0);
+  let last=live?day:days;for(const i of list){const d=Math.min(days,dayOf(i)||1);byDay[d]+=repVal(i);last=Math.max(last,d)}
+  c.append(dayLine(byDay,last,lim,'ld'+k,'--c',true));if(!lim)return c;
+  let sum=0,out=0;for(let d=1;d<=days;d++){sum+=byDay[d];if(!out&&sum>lim)out=d}
+  const left=lim-sum,rest=days-day+1,date=new Date(y,n-1,out||1).toLocaleDateString(dateLang(),{day:'numeric',month:'long'});
+  const say=sum>lim?L(live&&out>day?'Ліміт буде перевищено {}':'Ліміт перевищено {}',date):!live?L('Ліміт {} витримано',total(lim)):left<.01?L('Ліміт вичерпано'):rest===1?L('Сьогодні можна витратити ще {}',total(left)):L('До ліміту можна по {} на день',left/rest<1?money(left/rest,cfg.base,2):total(left/rest));
+  return add(c,add(el('div',null,'hkey'),el('span',say,'k3')));
+}
+function repHero(k,byDays){
   const go_=repPick;
   const{list,refs,before,word,live,of,done,usual}=repData(k),sum=repSum(list),must=repMust(list),c=el('section',null,'card hero'),day=dayOf({date:todayStr()});
   tint(c,repCat?hueOf(repCat):'var(--acc)');
@@ -1533,6 +1549,7 @@ function repHero(k){
   if(lim)c.append(add(el('div',null,'pace'),limitLine(sum,lim)),el('small',sum>lim?L('{} понад ліміт {}',total(sum-lim),total(lim)):L('Ще {} до ліміту {}',total(lim-sum),total(lim)),sum>lim?'bad':'muted'));
   // From the 20th the rest of a usual month gives a fair forecast (5-9 % off on real data); earlier it is a guess, so it is not shown.
   if(live&&!repCat&&refs.length&&day>=20&&sum){const rest=median(before.map(m=>repSum(of(m).filter(i=>dayOf(i)>day))));if(rest>=1)c.append(el('small',L('До кінця місяця вийде близько {}.',total(sum+rest)),'muted'))}
+  if(byDays)return limitDays(c,k,list,lim);
   // Months: around the one shown, of the year, or all.
   const a=firstMonth(),z=now7();let from=a,to=z;
   if(k.length===4){from=k+'-01';to=k+'-12'}else if(k!=='all'){to=addMonths(k,3);if(to>z)to=z;from=addMonths(to,-7);if(from<a){from=a;to=addMonths(a,7);if(to>z)to=z}}
@@ -1566,12 +1583,12 @@ function shareLine(all,sum){
 function dress(e){for(const h of e.querySelectorAll('.card>h2:first-child')){h.className='gh';h.parentNode.before(h)}chevrons(e);e.classList.add('play');return e}
 const pct=v=>v<.01?'<1%':Math.round(v*100)+'%';
 const openCat=c=>openDetails({k:repKey(),cat:c,cur:repCur,acc:repAcc});
-// One category or currency over the page: the same figures as in the reports, for the month tapped.
+// One category or currency over the page: the same figures as in the reports, for the month tapped. With f.days the chart shows the days of that month.
 function openDetails(f){
   f.pick=m=>{f.k=m;drawPane();countUp($('paneBody'))};
   const show=()=>{closePane();repPer=f.k==='all'?'all':f.k.length===4?'y':'m';if(f.k.length===7)month=f.k;else if(f.k!=='all')month=f.k===now7().slice(0,4)?now7():f.k+'-12';repCat=f.cat||'';repCur=f.cur||'';repAcc=f.acc||'';repSeg='';go('rep')};
   openPane({title:()=>f.cat?catLabel(f.cat):curName(f.cur),side:()=>{if(!f.cat)return null;const b=btn(null,()=>openCategory(f.cat,n=>{if(n)f.cat=n}),'round');b.setAttribute('aria-label',L('Змінити категорію'));b.append(ic('Олівець'));b.disabled=!ready();return b},view:()=>lens(f,()=>{
-    const h=repHero(f.k),rest=repRest(f.k);rest.removeAttribute('id');
+    const h=repHero(f.k,f.days),rest=repRest(f.k);rest.removeAttribute('id');
     h.querySelector('.whead').replaceChildren(el('span',[repTitle(f.k),f.cat&&f.cur,f.acc&&wName(wallet(f.acc))].filter(Boolean).join(' · ')));
     return[h,rest,btn(L('Відкрити у звітах'),show,'wide')];
   })});
