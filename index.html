@@ -594,10 +594,13 @@ nav button.on{color:var(--acc)}nav .ic{overflow:visible}nav .ic path{transform-b
 .bars .must{margin-bottom:2px;background:var(--past2)}.bars .on .must{background:var(--rent)}
 .bars small{display:block;height:16px;margin-top:5px;font-size:12px;line-height:16px;letter-spacing:0;color:var(--muted);white-space:nowrap}.bars button.on small{color:var(--ink);font-weight:600}.bars button:disabled{opacity:1}
 .bars em{position:absolute;left:0;right:0;bottom:calc(21px + 96px*var(--at));border-top:2px dotted var(--muted);pointer-events:none}
-.bars.days{gap:3px}.bars.days i{border-radius:3px;background:var(--c);transition:opacity .2s}.bars.days .none{height:3px;background:var(--past)}.bars.days small{display:flex;justify-content:center}
-.bars.days.pick button:not(.on) i{opacity:.35}.bars.days button.now small{color:var(--ink)}.dnote{margin-top:8px;font-size:14px;line-height:18px;color:var(--muted)}
+.dbox{position:relative;margin:0 -16px;padding-top:18px}.dbox em{position:absolute;left:16px;right:16px;bottom:calc(21px + 110px*var(--at));border-top:2px dotted var(--ink);opacity:.55;pointer-events:none}
+.bars.days{gap:6px;margin:0;padding:0 16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.bars.days::-webkit-scrollbar{display:none}
+.bars.days button{flex:none;width:26px}.bars.days span{height:110px}.bars.days i{background:var(--c);transition:opacity .2s}.bars.days .hot{background:var(--bad);border-radius:5px 5px 0 0}.bars.days .hot+i{border-radius:0 0 5px 5px}
+.bars.days .none{height:3px;background:var(--past)}.bars.days small{text-align:center}.bars.days.pick button:not(.on) i{opacity:.35}.bars.days .now small{color:var(--ink);font-weight:600}
+.dnote{margin-top:8px;font-size:14px;line-height:18px;color:var(--ink)}
 .hkey{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:13px;line-height:17px;color:var(--muted)}
-.hkey span{display:flex;align-items:center;gap:6px}.hkey span::before{content:'';width:9px;height:9px;border-radius:3px;background:var(--c)}.hkey .k2::before{background:var(--rent)}.hkey .k3::before{width:16px;height:0;border-radius:0;background:none;border-top:2px dotted var(--muted)}
+.hkey span{display:flex;align-items:center;gap:6px}.hkey span::before{content:'';width:9px;height:9px;border-radius:3px;background:var(--c)}.hkey .k2::before{background:var(--rent)}.hkey .k4::before{background:var(--bad)}.hkey .k3::before{width:16px;height:0;border-radius:0;background:none;border-top:2px dotted var(--muted)}
 .share{padding:16px 0 4px}.sline{display:flex;gap:2px;padding:10px 0;margin:-10px 0;cursor:pointer}
 .sline i{flex:1 1 0;min-width:3px;height:30px;background:var(--c);border-radius:3px;transition:opacity .2s var(--io),transform .2s var(--io)}.sline i:first-child{border-radius:10px 3px 3px 10px}.sline i:last-child{border-radius:3px 10px 10px 3px}
 .sline .off{opacity:.28}.sline .on{transform:scaleY(1.2)}
@@ -856,7 +859,7 @@ const EN={
 'Витрат немає.':'No expenses.','Торік':'Last year','Зазвичай':'Usually','{} таких витрат немає.':'{}: no such expenses.',' на це число.':' by this day.',
 'Стільки ж, скільки {}{}':'About the same as {}{}',' більше':' more',' менше':' less','На {}{}, ніж {}{}':'{}{} than {}{}','У середньому {} на місяць.':'{} per month on average.',
 '{} понад ліміт {}':'{} over the limit of {}','Ще {} до ліміту {}':'{} left to the limit of {}','До кінця місяця вийде близько {}.':'About {} by the end of the month.','решта':'the rest',
-'Ліміт перевищено {}':'Over the limit since {}','Ліміт буде перевищено {}':'Over the limit from {}','Ліміт вичерпано':'Limit used up','Натисніть на день':'Tap a day','без витрат':'nothing spent','Ліміт {} витримано':'Limit of {} kept','Сьогодні можна витратити ще {}':'You can spend {} more today','До ліміту можна по {} на день':'{} a day keeps you within the limit',
+'Ліміт перевищено {}':'Over the limit since {}','Ліміт буде перевищено {}':'Over the limit from {}','Ліміт вичерпано':'Limit used up','Натисніть на день':'Tap a day','без витрат':'nothing spent','на {} більше денного ліміту':'{} over the daily limit','ліміт {} на день':'limit of {} a day','перевитрата':'overspent','Ліміт {} витримано':'Limit of {} kept','Сьогодні можна витратити ще {}':'You can spend {} more today','До ліміту можна по {} на день':'{} a day keeps you within the limit',
 'зазвичай {} за місяць':'usually {} per month','Натисніть на колір':'Tap a colour','Змінити категорію':'Edit category','Відкрити у звітах':'Open in reports','{} немає':'{}: nothing',
 'Підсумок {}':'Summary: {}','Звичайний місяць: стільки ж, скільки зазвичай.':'A usual month: about the same as always.','На {}{}, ніж зазвичай.':'{}{} than usual.',
 ', на {} понад бюджет':', {} over the budget',', у бюджеті залишилось {}':', {} left in the budget','Що виросло':'What went up','Що зменшилося':'What went down',
@@ -1520,7 +1523,8 @@ function repData(k){
   }
   return{list,refs,before,word,live,of,done:list.filter(i=>i.date<=today),usual:f=>median(refs.map(f))};
 }
-// One category in a month: a bar per day, and under them how it stands against the limit. A tap on a bar names the day and its sum.
+// One category in a month: a bar per day, scrolled sideways, against an equal share of the limit for a day; what goes beyond the share is red.
+// Under them, how the month stands. A tap on a bar names the day, its sum and how far it went over.
 function limitDays(c,k,list,lim){
   const[y,n]=k.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),live=k===now.slice(0,7),day=Number(now.slice(8)),byDay=Array(days+1).fill(0);
   for(const i of list)byDay[Math.min(days,dayOf(i)||1)]+=repVal(i);
@@ -1528,13 +1532,19 @@ function limitDays(c,k,list,lim){
   for(let d=1;d<=days;d++){sum+=byDay[d];if(!out&&sum>lim)out=d}
   const left=lim-sum,rest=days-day+1;
   if(lim)say=sum>lim?L(live&&out>day?'Ліміт буде перевищено {}':'Ліміт перевищено {}',date(out)):!live?L('Ліміт {} витримано',total(lim)):left<.01?L('Ліміт вичерпано'):rest===1?L('Сьогодні можна витратити ще {}',total(left)):L('До ліміту можна по {} на день',left/rest<1?money(left/rest,cfg.base,2):total(left/rest));
-  const max=Math.max(...byDay,1),plot=el('div',null,'bars days'),note=el('div',say||L('Натисніть на день'),'dnote');note.setAttribute('aria-live','polite');
+  const norm=lim/days,max=Math.max(...byDay,norm,1),over=v=>norm&&v-norm>=.005?v-norm:0,plot=el('div',null,'bars days'),box=el('div',null,'dbox'),tap=say||L('Натисніть на день'),note=el('div',tap,'dnote');note.setAttribute('aria-live','polite');
+  const about=(d,v)=>date(d)+': '+(v>0?avg(v):L('без витрат'))+(over(v)?', '+L('на {} більше денного ліміту',avg(over(v))):'');
   for(let d=1;d<=days;d++){
-    const v=byDay[d],i=el('i',null,v>0?'':'none'),b=btn(null,()=>{on=on===d?0:d;[...plot.children].forEach((x,n)=>x.classList.toggle('on',n+1===on));plot.classList.toggle('pick',!!on);note.textContent=on?date(d)+': '+(v>0?total(v):L('без витрат')):say||L('Натисніть на день')},live&&d===day?'now':'');
-    if(v>0)i.style.height=Math.max(3,v/max*100)+'%';b.disabled=live&&d>day&&!v;b.setAttribute('aria-label',date(d)+': '+total(v));
-    plot.append(add(b,add(el('span'),i),el('small',d===1||d===10||d===20||d===days?String(d):'')));
+    const v=byDay[d],x=over(v),t=el('span'),b=btn(null,()=>{on=on===d?0:d;[...plot.children].forEach((e,n)=>e.classList.toggle('on',n+1===on));plot.classList.toggle('pick',!!on);note.textContent=on?about(d,v):tap},live&&d===day?'now':'');
+    const part=(v,cls)=>{const i=el('i',null,cls);i.style.height=v/max*100+'%';t.append(i)};
+    if(x)part(x,'hot');if(v>0)part(v-x,'');else t.append(el('i',null,'none'));
+    b.disabled=live&&d>day&&!v;b.setAttribute('aria-label',about(d,v));plot.append(add(b,t,el('small',String(d))));
   }
-  return add(c,plot,note);
+  box.append(plot);if(norm){const line=el('em');line.style.setProperty('--at',norm/max);box.append(line)}
+  // Today stands at the right edge, with the days before it in view.
+  if(live)requestAnimationFrame(()=>{const b=plot.children[day-1];plot.scrollLeft=b.offsetLeft+b.offsetWidth+16-plot.clientWidth});
+  add(c,box);if(norm)c.append(add(el('div',null,'hkey'),el('span',L('ліміт {} на день',avg(norm)),'k3'),el('span',L('перевитрата'),'k4')));
+  return add(c,note);
 }
 function repHero(k,byDays){
   const go_=repPick;
