@@ -1533,32 +1533,34 @@ function dayShares(byDay,lim,today){
   for(let d=1;d<=days;d++){out.push(Math.max(0,d<=today?left/(days-d+1):(lim-sum)/(days-today)));left-=byDay[d]}
   return out;
 }
-function limitDays(c,k,list,lim){
+// f keeps the day picked and the scroll while the sheet is drawn anew; f.show(day, its name) changes what stands under the card.
+function limitDays(c,k,list,lim,f){
   const[y,n]=k.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),live=k===now.slice(0,7),day=live?Number(now.slice(8)):days,byDay=Array(days+1).fill(0);
   for(const i of list)byDay[Math.min(days,dayOf(i)||1)]+=repVal(i);
   const date=d=>new Date(y,n-1,d).toLocaleDateString(dateLang(),{day:'numeric',month:'long'}),share=lim?dayShares(byDay,lim,day):null,over=d=>share&&byDay[d]-share[d]>=.005?byDay[d]-share[d]:0;
-  let sum=0,out=0,say='',on=0;for(let d=1;d<=days;d++){sum+=byDay[d];if(!out&&sum>lim)out=d}
+  let sum=0,out=0,say='';for(let d=1;d<=days;d++){sum+=byDay[d];if(!out&&sum>lim)out=d}
   if(lim){
     const left=lim-sum,more=Math.min(left,share[day]-byDay[day]);
     say=sum>lim?L(live&&out>day?'Ліміт буде перевищено {}':'Ліміт перевищено {}',date(out)):!live?L('Ліміт {} витримано',total(lim)):left<.01?L('Ліміт вичерпано'):more>=.01?L('Сьогодні можна витратити ще {}',avg(more)):L('Із завтра можна по {} на день',avg(share[day+1]));
   }
   const max=Math.max(...byDay,...share||[],1),plot=el('div',null,'bars days'),tap=say||L('Натисніть на день'),note=el('div',tap,'dnote');note.setAttribute('aria-live','polite');
   const about=d=>date(d)+': '+(byDay[d]>0?avg(byDay[d]):L('без витрат'))+(over(d)?', '+L('на {} більше ліміту {}',avg(over(d)),avg(share[d])):share?', '+L('ліміт {}',avg(share[d])):'');
-  const light=()=>[...plot.children].forEach((e,n)=>e.classList.toggle('on',n+1===(on||(live?day:0))));
+  const light=()=>[...plot.children].forEach((e,n)=>e.classList.toggle('on',n+1===(f.day||(live?day:0))));
+  const pick=d=>{f.day=d;light();note.textContent=d?about(d):tap;f.show(d,d&&date(d))};f.clear=()=>{if(f.day)pick(0)};
   for(let d=1;d<=days;d++){
-    const v=byDay[d],x=over(d),t=el('span'),b=btn(null,()=>{on=on===d?0:d;light();note.textContent=on?about(d):tap},live&&d===day?'now':'');
+    const v=byDay[d],x=over(d),t=el('span'),b=btn(null,()=>pick(f.day===d?0:d),live&&d===day?'now':'');
     const part=(v,cls)=>{const i=el('i',null,cls);i.style.height=v/max*100+'%';t.append(i)};
     const free=share?Math.max(0,share[d]-Math.max(0,v)):0;
     if(x)part(x,'hot');if(free>=.005)part(free,'free');if(v-x>0)part(v-x,'');if(!t.children.length)t.append(el('i',null,'none'));
     b.setAttribute('aria-label',about(d));plot.append(add(b,t,el('small',String(d))));
   }
-  light();
+  light();if(f.day)note.textContent=about(f.day);
   // Today stands at the right edge, with the days before it in view.
-  if(live)requestAnimationFrame(()=>{const b=plot.children[day-1];plot.scrollLeft=b.offsetLeft+b.offsetWidth+16-plot.clientWidth});
+  requestAnimationFrame(()=>{const b=plot.children[day-1];plot.scrollLeft=f.left??(live?b.offsetLeft+b.offsetWidth+16-plot.clientWidth:0);plot.onscroll=()=>f.left=plot.scrollLeft;if(f.day)f.show(f.day,date(f.day),true)});
   c.append(plot);if(share)c.append(add(el('div',null,'hkey'),el('span',live?L('ліміт на сьогодні {}',avg(share[day])):L('ліміт на день'),'k5'),el('span',L('перевитрата'),'k4')));
   return add(c,note);
 }
-function repHero(k,byDays){
+function repHero(k,f){
   const go_=repPick;
   const{list,refs,before,word,live,of,done,usual}=repData(k),sum=repSum(list),must=repMust(list),c=el('section',null,'card hero'),day=dayOf({date:todayStr()});
   tint(c,repCat?hueOf(repCat):'var(--acc)');
@@ -1574,7 +1576,7 @@ function repHero(k,byDays){
   if(lim)c.append(add(el('div',null,'pace'),limitLine(sum,lim)),el('small',sum>lim?L('{} понад ліміт {}',total(sum-lim),total(lim)):L('Ще {} до ліміту {}',total(lim-sum),total(lim)),sum>lim?'bad':'muted'));
   // From the 20th the rest of a usual month gives a fair forecast (5-9 % off on real data); earlier it is a guess, so it is not shown.
   if(live&&!repCat&&refs.length&&day>=20&&sum){const rest=median(before.map(m=>repSum(of(m).filter(i=>dayOf(i)>day))));if(rest>=1)c.append(el('small',L('До кінця місяця вийде близько {}.',total(sum+rest)),'muted'))}
-  if(byDays)return limitDays(c,k,list,lim);
+  if(f)return limitDays(c,k,list,lim,f);
   // Months: around the one shown, of the year, or all.
   const a=firstMonth(),z=now7();let from=a,to=z;
   if(k.length===4){from=k+'-01';to=k+'-12'}else if(k!=='all'){to=addMonths(k,3);if(to>z)to=z;from=addMonths(to,-7);if(from<a){from=a;to=addMonths(a,7);if(to>z)to=z}}
@@ -1612,8 +1614,18 @@ const openCat=c=>openDetails({k:repKey(),cat:c,cur:repCur,acc:repAcc});
 function openDetails(f){
   f.pick=m=>{f.k=m;drawPane();countUp($('paneBody'))};
   const show=()=>{closePane();repPer=f.k==='all'?'all':f.k.length===4?'y':'m';if(f.k.length===7)month=f.k;else if(f.k!=='all')month=f.k===now7().slice(0,4)?now7():f.k+'-12';repCat=f.cat||'';repCur=f.cur||'';repAcc=f.acc||'';repSeg='';go('rep')};
-  openPane({title:()=>f.cat?catLabel(f.cat):curName(f.cur),side:()=>{if(!f.cat)return null;const b=btn(null,()=>openCategory(f.cat,n=>{if(n)f.cat=n}),'round');b.setAttribute('aria-label',L('Змінити категорію'));b.append(ic('Олівець'));b.disabled=!ready();return b},view:()=>lens(f,()=>{
-    const h=repHero(f.k,f.days),rest=repRest(f.k);rest.removeAttribute('id');
+  openPane({clear:()=>f.clear?.(),title:()=>f.cat?catLabel(f.cat):curName(f.cur),side:()=>{if(!f.cat)return null;const b=btn(null,()=>openCategory(f.cat,n=>{if(n)f.cat=n}),'round');b.setAttribute('aria-label',L('Змінити категорію'));b.append(ic('Олівець'));b.disabled=!ready();return b},view:()=>lens(f,()=>{
+    const h=repHero(f.k,f.days&&f),rest=repRest(f.k);rest.removeAttribute('id');
+    // The expenses of the day picked take the place of everything about the month. The sheet keeps its scroll, and opens fully to show them.
+    let under=rest;f.show=(d,name,again)=>lens(f,()=>{
+      const b=$('paneBody'),box=d?el('div'):rest;
+      if(d){
+        const l=repMonth(f.k).l.filter(i=>dayOf(i)===d);
+        if(l.length)box.append(txCard(name,l));else{const e=add(card(name),el('div',L('Витрат немає.'),'muted'));e.classList.add('catlist');box.append(e)}
+        dress(box).classList.remove('play');const room=b.scrollTop+b.clientHeight-(under.getBoundingClientRect().top-b.getBoundingClientRect().top+b.scrollTop);box.style.minHeight=Math.max(0,room)+'px';
+      }
+      under.replaceWith(box);under=box;if(d&&!again&&pane?.off>pane?.lo)restPane(true);
+    });
     h.querySelector('.whead').replaceChildren(el('span',[repTitle(f.k),f.cat&&f.cur,f.acc&&wName(wallet(f.acc))].filter(Boolean).join(' · ')));
     return[h,rest,btn(L('Відкрити у звітах'),show,'wide')];
   })});
@@ -3293,6 +3305,8 @@ function closePane(now){
     }
     if(to>pane.mid+(full-pane.mid)*.4){if(pane.dirty?.())restPane(pane.big,GO);else pane.flung=true;leavePane(closePane)}else restPane(pane.lo<pane.mid&&to<(pane.lo+pane.mid)/2,GO);
   }
+  // A tap on an empty place takes back what was picked.
+  b.addEventListener('click',v=>{if(!v.target.closest('button,a,input,label,[role=button]'))pane?.clear?.()});
   b.addEventListener('wheel',v=>{if(pane&&v.deltaY>0&&pane.off>pane.lo)restPane(true)},{passive:true});
   // Something below the edge got the focus (keyboard, VoiceOver): open fully to show it.
   b.addEventListener('focusin',v=>{if(pane&&pane.off>pane.lo&&v.target.getBoundingClientRect().bottom>innerHeight)restPane(true)});
