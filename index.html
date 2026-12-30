@@ -1459,14 +1459,14 @@ function dayBars(m,k){
   const max=Math.max(...v,1),cur=Math.floor((day-1)/2);
   v.forEach((x,n)=>{const i=el('i',null,day&&n>cur?'later':day&&n===cur?'now':'');i.style.height=x/max*100+'%';e.append(i)});return e;
 }
-// The categories closest to their limits, for the month shown above. All that went over are listed, and at least five.
+// Every category with a limit, for the month shown above, the closest to its limit first.
 function limitsCard(m){
   const by=Object.fromEntries(byCat(inMonth(m))),box=el('section',null,'lims'),now=todayStr().slice(0,7);box.id='lims';
   const all=Object.keys(cfg.limits).filter(k=>cfg.limits[k]>0).map(k=>({k,spent:by[k]||0,limit:fromEur(cfg.limits[k])})).sort((a,b)=>b.spent/b.limit-a.spent/a.limit);
   if(!all.length)return box;
   const h=el('h2',L('Ліміти{} ›',m===now?'':', '+new Date(m+'-15').toLocaleDateString(dateLang(),{month:'long'})),'gh link');
   h.onclick=()=>{month=m;go('bud')};box.append(h);
-  for(const{k,spent,limit}of all.slice(0,Math.max(5,all.filter(x=>x.spent>x.limit).length))){
+  for(const{k,spent,limit}of all){
     const over=spent>limit,pc=Math.round(spent/limit*100)+'%',row=tint(el('div',null,'card lim'+(over?' over':'')),hueOf(k)),sums=el('span',null,'lsum');
     const open=btn(null,()=>openDetails({k:m,cat:k,days:true}),'lopen');open.setAttribute('aria-label',L('{}: {} ліміту',k,pc));
     add(sums,setSum(el('b'),spent),el('span',L('з {}',total(limit))));add(open,catLabel(k),sums,dayBars(m,k),limitLine(spent,limit,k));
