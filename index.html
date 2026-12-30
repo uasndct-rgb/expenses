@@ -594,13 +594,13 @@ nav button.on{color:var(--acc)}nav .ic{overflow:visible}nav .ic path{transform-b
 .bars .must{margin-bottom:2px;background:var(--past2)}.bars .on .must{background:var(--rent)}
 .bars small{display:block;height:16px;margin-top:5px;font-size:12px;line-height:16px;letter-spacing:0;color:var(--muted);white-space:nowrap}.bars button.on small{color:var(--ink);font-weight:600}.bars button:disabled{opacity:1}
 .bars em{position:absolute;left:0;right:0;bottom:calc(21px + 96px*var(--at));border-top:2px dotted var(--muted);pointer-events:none}
-.dbox{position:relative;margin:0 -16px;padding-top:18px}.dbox em{position:absolute;left:16px;right:16px;bottom:calc(21px + 110px*var(--at));border-top:2px dotted var(--ink);opacity:.55;pointer-events:none}
-.bars.days{gap:6px;margin:0;padding:0 16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.bars.days::-webkit-scrollbar{display:none}
-.bars.days button{flex:none;width:26px}.bars.days span{height:110px}.bars.days i{background:var(--c);transition:opacity .2s}.bars.days .hot{background:var(--bad);border-radius:5px 5px 0 0}.bars.days .hot+i{border-radius:0 0 5px 5px}
-.bars.days .none{height:3px;background:var(--past)}.bars.days small{text-align:center}.bars.days.pick button:not(.on) i{opacity:.35}.bars.days .now small{color:var(--ink);font-weight:600}
+.bars.days{gap:6px;margin:0 -16px;padding:18px 16px 0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.bars.days::-webkit-scrollbar{display:none}
+.bars.days button{flex:none;width:26px}.bars.days span{position:relative;height:110px}.bars.days .hot{background:color-mix(in srgb,var(--ink) 48%,transparent)}.bars.days .on .hot{background:var(--c)}.bars.days .on .hot+i{background:color-mix(in srgb,var(--c) 50%,transparent)}
+.bars.days .hot:has(+i){border-radius:5px 5px 0 0}.bars.days .hot+i{border-radius:0 0 5px 5px}
+.bars.days .none{height:3px}.bars.days em{left:-3px;right:-3px;opacity:.75}.bars.days small{text-align:center}.bars.days .now small{color:var(--ink);font-weight:600}
 .dnote{margin-top:8px;font-size:14px;line-height:18px;color:var(--ink)}
 .hkey{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:13px;line-height:17px;color:var(--muted)}
-.hkey span{display:flex;align-items:center;gap:6px}.hkey span::before{content:'';width:9px;height:9px;border-radius:3px;background:var(--c)}.hkey .k2::before{background:var(--rent)}.hkey .k4::before{background:var(--bad)}.hkey .k3::before{width:16px;height:0;border-radius:0;background:none;border-top:2px dotted var(--muted)}
+.hkey span{display:flex;align-items:center;gap:6px}.hkey span::before{content:'';width:9px;height:9px;border-radius:3px;background:var(--c)}.hkey .k2::before{background:var(--rent)}.hkey .k4::before{background:color-mix(in srgb,var(--ink) 48%,transparent)}.hkey .k3::before{width:16px;height:0;border-radius:0;background:none;border-top:2px dotted var(--muted)}
 .share{padding:16px 0 4px}.sline{display:flex;gap:2px;padding:10px 0;margin:-10px 0;cursor:pointer}
 .sline i{flex:1 1 0;min-width:3px;height:30px;background:var(--c);border-radius:3px;transition:opacity .2s var(--io),transform .2s var(--io)}.sline i:first-child{border-radius:10px 3px 3px 10px}.sline i:last-child{border-radius:3px 10px 10px 3px}
 .sline .off{opacity:.28}.sline .on{transform:scaleY(1.2)}
@@ -859,7 +859,7 @@ const EN={
 'Витрат немає.':'No expenses.','Торік':'Last year','Зазвичай':'Usually','{} таких витрат немає.':'{}: no such expenses.',' на це число.':' by this day.',
 'Стільки ж, скільки {}{}':'About the same as {}{}',' більше':' more',' менше':' less','На {}{}, ніж {}{}':'{}{} than {}{}','У середньому {} на місяць.':'{} per month on average.',
 '{} понад ліміт {}':'{} over the limit of {}','Ще {} до ліміту {}':'{} left to the limit of {}','До кінця місяця вийде близько {}.':'About {} by the end of the month.','решта':'the rest',
-'Ліміт перевищено {}':'Over the limit since {}','Ліміт буде перевищено {}':'Over the limit from {}','Ліміт вичерпано':'Limit used up','Натисніть на день':'Tap a day','без витрат':'nothing spent','на {} більше денного ліміту':'{} over the daily limit','ліміт {} на день':'limit of {} a day','перевитрата':'overspent','Ліміт {} витримано':'Limit of {} kept','Сьогодні можна витратити ще {}':'You can spend {} more today','До ліміту можна по {} на день':'{} a day keeps you within the limit',
+'Ліміт перевищено {}':'Over the limit since {}','Ліміт буде перевищено {}':'Over the limit from {}','Ліміт вичерпано':'Limit used up','Натисніть на день':'Tap a day','без витрат':'nothing spent','на {} більше ліміту {}':'{} over the limit of {}','ліміт {}':'limit {}','ліміт на сьогодні {}':'limit for today {}','ліміт на день':'limit for the day','перевитрата':'overspent','Ліміт {} витримано':'Limit of {} kept','Сьогодні можна витратити ще {}':'You can spend {} more today','Із завтра можна по {} на день':'From tomorrow, {} a day',
 'зазвичай {} за місяць':'usually {} per month','Натисніть на колір':'Tap a colour','Змінити категорію':'Edit category','Відкрити у звітах':'Open in reports','{} немає':'{}: nothing',
 'Підсумок {}':'Summary: {}','Звичайний місяць: стільки ж, скільки зазвичай.':'A usual month: about the same as always.','На {}{}, ніж зазвичай.':'{}{} than usual.',
 ', на {} понад бюджет':', {} over the budget',', у бюджеті залишилось {}':', {} left in the budget','Що виросло':'What went up','Що зменшилося':'What went down',
@@ -1523,27 +1523,37 @@ function repData(k){
   }
   return{list,refs,before,word,live,of,done:list.filter(i=>i.date<=today),usual:f=>median(refs.map(f))};
 }
-// One category in a month: a bar per day, scrolled sideways, against an equal share of the limit for a day; what goes beyond the share is red.
-// Under them, how the month stands. A tap on a bar names the day, its sum and how far it went over.
+// One category in a month: a bar per day, scrolled sideways. The limit of a day is what was left of the month's limit that morning,
+// shared equally by the days still to go: spend less and the next days get more. Days ahead share what is left now.
+// Colours as in the bars of months: grey, the day picked (at first today) in the colour of the category; what went over is the fuller shade.
+function dayShares(byDay,lim,today){
+  const days=byDay.length-1,sum=byDay.reduce((a,b)=>a+b,0),out=[0];let left=lim;
+  for(let d=1;d<=days;d++){out.push(Math.max(0,d<=today?left/(days-d+1):(lim-sum)/(days-today)));left-=byDay[d]}
+  return out;
+}
 function limitDays(c,k,list,lim){
-  const[y,n]=k.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),live=k===now.slice(0,7),day=Number(now.slice(8)),byDay=Array(days+1).fill(0);
+  const[y,n]=k.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),live=k===now.slice(0,7),day=live?Number(now.slice(8)):days,byDay=Array(days+1).fill(0);
   for(const i of list)byDay[Math.min(days,dayOf(i)||1)]+=repVal(i);
-  const date=d=>new Date(y,n-1,d).toLocaleDateString(dateLang(),{day:'numeric',month:'long'});let sum=0,out=0,say='',on=0;
-  for(let d=1;d<=days;d++){sum+=byDay[d];if(!out&&sum>lim)out=d}
-  const left=lim-sum,rest=days-day+1;
-  if(lim)say=sum>lim?L(live&&out>day?'Ліміт буде перевищено {}':'Ліміт перевищено {}',date(out)):!live?L('Ліміт {} витримано',total(lim)):left<.01?L('Ліміт вичерпано'):rest===1?L('Сьогодні можна витратити ще {}',total(left)):L('До ліміту можна по {} на день',left/rest<1?money(left/rest,cfg.base,2):total(left/rest));
-  const norm=lim/days,max=Math.max(...byDay,norm,1),over=v=>norm&&v-norm>=.005?v-norm:0,plot=el('div',null,'bars days'),box=el('div',null,'dbox'),tap=say||L('Натисніть на день'),note=el('div',tap,'dnote');note.setAttribute('aria-live','polite');
-  const about=(d,v)=>date(d)+': '+(v>0?avg(v):L('без витрат'))+(over(v)?', '+L('на {} більше денного ліміту',avg(over(v))):'');
-  for(let d=1;d<=days;d++){
-    const v=byDay[d],x=over(v),t=el('span'),b=btn(null,()=>{on=on===d?0:d;[...plot.children].forEach((e,n)=>e.classList.toggle('on',n+1===on));plot.classList.toggle('pick',!!on);note.textContent=on?about(d,v):tap},live&&d===day?'now':'');
-    const part=(v,cls)=>{const i=el('i',null,cls);i.style.height=v/max*100+'%';t.append(i)};
-    if(x)part(x,'hot');if(v>0)part(v-x,'');else t.append(el('i',null,'none'));
-    b.disabled=live&&d>day&&!v;b.setAttribute('aria-label',about(d,v));plot.append(add(b,t,el('small',String(d))));
+  const date=d=>new Date(y,n-1,d).toLocaleDateString(dateLang(),{day:'numeric',month:'long'}),share=lim?dayShares(byDay,lim,day):null,over=d=>share&&byDay[d]-share[d]>=.005?byDay[d]-share[d]:0;
+  let sum=0,out=0,say='',on=0;for(let d=1;d<=days;d++){sum+=byDay[d];if(!out&&sum>lim)out=d}
+  if(lim){
+    const left=lim-sum,more=Math.min(left,share[day]-byDay[day]);
+    say=sum>lim?L(live&&out>day?'Ліміт буде перевищено {}':'Ліміт перевищено {}',date(out)):!live?L('Ліміт {} витримано',total(lim)):left<.01?L('Ліміт вичерпано'):more>=.01?L('Сьогодні можна витратити ще {}',avg(more)):L('Із завтра можна по {} на день',avg(share[day+1]));
   }
-  box.append(plot);if(norm){const line=el('em');line.style.setProperty('--at',norm/max);box.append(line)}
+  const max=Math.max(...byDay,...share||[],1),plot=el('div',null,'bars days'),tap=say||L('Натисніть на день'),note=el('div',tap,'dnote');note.setAttribute('aria-live','polite');
+  const about=d=>date(d)+': '+(byDay[d]>0?avg(byDay[d]):L('без витрат'))+(over(d)?', '+L('на {} більше ліміту {}',avg(over(d)),avg(share[d])):share?', '+L('ліміт {}',avg(share[d])):'');
+  const light=()=>[...plot.children].forEach((e,n)=>e.classList.toggle('on',n+1===(on||(live?day:0))));
+  for(let d=1;d<=days;d++){
+    const v=byDay[d],x=over(d),t=el('span'),b=btn(null,()=>{on=on===d?0:d;light();note.textContent=on?about(d):tap},live&&d===day?'now':'');
+    const part=(v,cls)=>{const i=el('i',null,cls);i.style.height=v/max*100+'%';t.append(i)};
+    if(x)part(x,'hot');if(v-x>0)part(v-x,'');else if(!x)t.append(el('i',null,'none'));
+    if(share?.[d]){const line=el('em');line.style.bottom=share[d]/max*100+'%';t.append(line)}
+    b.setAttribute('aria-label',about(d));plot.append(add(b,t,el('small',String(d))));
+  }
+  light();
   // Today stands at the right edge, with the days before it in view.
   if(live)requestAnimationFrame(()=>{const b=plot.children[day-1];plot.scrollLeft=b.offsetLeft+b.offsetWidth+16-plot.clientWidth});
-  add(c,box);if(norm)c.append(add(el('div',null,'hkey'),el('span',L('ліміт {} на день',avg(norm)),'k3'),el('span',L('перевитрата'),'k4')));
+  c.append(plot);if(share)c.append(add(el('div',null,'hkey'),el('span',live?L('ліміт на сьогодні {}',avg(share[day])):L('ліміт на день'),'k3'),el('span',L('перевитрата'),'k4')));
   return add(c,note);
 }
 function repHero(k,byDays){
