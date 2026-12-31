@@ -1316,11 +1316,14 @@ const mustOf=by=>cfg.fixed.filter(k=>by[k]>0).sort((a,b)=>by[b]-by[a]);
 const freeSum=m=>{const by=Object.fromEntries(byCat(inMonth(m)));return sum(inMonth(m))-mustOf(by).reduce((n,k)=>n+by[k],0)};
 // The budget is one number. With the switch on, rent is spent from it like everything else; off, it is left out.
 const counted=m=>showMust?sum(inMonth(m)):freeSum(m),withMust=()=>cfg.fixed.length?(showMust?L('Разом з '):L('Без '))+cfg.fixed.join(', '):'';
+// Added by a regular payment: its id ends with the one of the payment.
+const isRegular=i=>(cfg.recurring||[]).some(r=>String(i.id).slice(8)==='r'+r.id);
 // What may still be spent today to end the month within the budget. Regular payments still due are set aside.
 function todayLeft(m){
   const[y,n]=m.split('-').map(Number),now=todayStr(),days=new Date(y,n,0).getDate()-Number(now.slice(8))+1;
   const due=(cfg.recurring||[]).filter(r=>r.next.slice(0,7)<=m&&(showMust||!cfg.fixed.includes(r.cat))).reduce((a,r)=>a+fromEur(eurOf({amount:r.amount,cur:r.cur})),0);
-  const spent=items.filter(i=>i.date===now).reduce((a,i)=>a+partsOf(i).filter(p=>showMust||!cfg.fixed.includes(p.cat)).reduce((x,p)=>x+inBase(i,p.amount),0),0);
+  // Rent and regular payments made today are gone from the budget like any other, but they do not eat the share of the day.
+  const spent=items.filter(i=>i.date===now&&!isRegular(i)).reduce((a,i)=>a+partsOf(i).filter(p=>!cfg.fixed.includes(p.cat)).reduce((x,p)=>x+inBase(i,p.amount),0),0);
   return(fromEur(cfg.budget)-counted(m)+spent-due)/days-spent;
 }
 // What a usual month costs, counted the same way: the middle of up to six full months.
