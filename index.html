@@ -917,7 +917,7 @@ const EN={
 'Імпортувати з файлу':'Import from a file','Експорт у CSV':'Export to CSV','Копія на Google Диск':'Copy to Google Drive','Записів у базі: {}':'Records in the database: {}',
 'Вийти з акаунта':'Sign out','Іконки: Solar, 480 Design (CC BY 4.0)':'Icons: Solar, 480 Design (CC BY 4.0)','Акаунт Google':'Google account','Акаунт':'Account',
 'Точно вийти?':'Sign out for sure?','Відкрити демо':'Open the demo','Увійти іншим акаунтом':'Use another account','Це приватний застосунок, нові акаунти тут не створюються. Подивитися, як він працює, можна в демо.':'This is a private app, new accounts are not created here. The demo shows how it works.','Увійдіть, щоб бачити свої витрати на всіх пристроях':'Sign in to see your expenses on all your devices','Увійти через Google':'Sign in with Google',
-'це не експорт Saldo':'this is not a Saldo export','Завантажую курси: {} / {}':'Loading rates: {} / {}','Повторюю курс за {}':'Trying the rate for {} again',
+'це не експорт Saldo':'this is not a Saldo export','це не копія «Витрат» або файл пошкоджено':'this is not a copy of Expenses, or the file is damaged','Щоб імпортувати файл, потрібен інтернет':'Importing a file needs a connection','. Налаштування лишилися поточні':'. The current settings are kept','Завантажую курси: {} / {}':'Loading rates: {} / {}','Повторюю курс за {}':'Trying the rate for {} again',
 'Зберігаю: {}. Не закривайте застосунок…':'Saving: {}. Keep the app open…','. Вже були, без змін: {}':'. Already there, unchanged: {}','. Без курсу: {} ({})':'. Without a rate: {} ({})',
 'Імпортовано: {}{}{}':'Imported: {}{}{}','Не вдалося імпортувати файл: {}':'The file could not be imported: {}','Оновлюю витрати: {}':'Updating expenses: {}',
 'Оновлено витрат: {}':'Expenses updated: {}','Не вдалося оновити всі витрати: {}':'Some expenses could not be updated: {}','{}: немає відповіді за {} с':'{}: no answer in {} s',
@@ -1151,7 +1151,7 @@ function zones(){
     const o=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:id,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(Date.now()).map(x=>[x.type,Number(x.value)])),min=Math.round((Date.UTC(o.year,o.month-1,o.day,o.hour,o.minute)-Date.now())/9e5)*15,a=Math.abs(min);
     return[[id,L(name)+', '+(min<0?'−':'+')+Math.floor(a/60)+(a%60?':'+String(a%60).padStart(2,'0'):''),min]]}catch(e){return[]}}).sort((a,b)=>a[2]-b[2]||a[1].localeCompare(b[1],LANG));
 }
-let month=todayStr().slice(0,7);
+let month=todayStr().slice(0,7),dayShown=todayStr();
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ready=()=>navigator.onLine&&gotItems&&gotCfg;
 // ----- fast start: the last seen data is kept on the phone and shown before the connection is up -----
@@ -2098,7 +2098,7 @@ const VIEWS={
       group(item('Bill List','#f5a300',L('Правила для чеків'),openHints,'',(cfg.rules?cfg.rules.split('\n').filter(x=>x.trim()).length:L('Немає'))+' ›'),pick('Нотатка','#28b84f',L('Переклад чеків'),[['uk',L('Українською')],['en','English']],cfg.lang,v=>cfg.lang=v),
         pick('Календар','#ff3b30',L('Часовий пояс'),[['',L('З телефона')],...zones().map(z=>z.slice(0,2))],cfg.tz,v=>cfg.tz=v,L('Зараз {}, {}',at.time,dm(at.day))))];flipped='';
     const file=el('input');file.type='file';file.accept='.csv,.json,text/csv,application/json';file.hidden=true;
-    file.onchange=()=>importFile(file.files[0]);
+    file.onchange=()=>{const f=file.files[0];file.value='';importFile(f)};
     const data=group(item('Імпорт','#3a6ff0',L('Імпортувати з файлу'),()=>file.click()),item('Експорт','#12b0a6',L('Експорт у CSV'),exportCsv),item('Хмара','#1ba7e0',L('Копія на Google Диск'),()=>backup(true)),file),foot=add(el('div',null,'foot_'),...copyNote(),el('div',L('Записів у базі: {}',items.length),'muted copy'));
     if(DEMO)return[...blocks,group(item('Експорт','#12b0a6',L('Експорт у CSV'),exportCsv))];
     return[...blocks,data,foot,group(item('Вихід','#ff3b30',L('Вийти з акаунта'),()=>signOutNow(),'danger'))];
@@ -2184,7 +2184,14 @@ function stir(){
   else if(navAt==='rep'){const[pie,slice]=parts();run(pie,[{transform:'rotate(-50deg)'},{transform:'none'}],520);if(slice)run(slice,[{transform:'translate(-3px,3px) scale(.7)',opacity:.3},{transform:'translate(2px,-2px)',opacity:1,offset:.6},{transform:'none'}],560,60)}
   else run(s,[{transform:'rotate(-135deg)'},{transform:'rotate(8deg)',offset:.8},{transform:'none'}],640);
 }
+// A page left on the current month goes on to the new one when the month changes.
+function followDay(){const day=todayStr();if(day===dayShown)return;if(month===dayShown.slice(0,7))month=day.slice(0,7);dayShown=day}
+// The app may stay in memory for days: a new day is noticed when it is opened again or while it is on the screen.
+// Payments wait a little, so that what other devices have already added arrives first.
+function newDay(){if(document.hidden||todayStr()===dayShown)return;render();setTimeout(()=>{if(ready())autoPay()},4000)}
+addEventListener('visibilitychange',newDay);addEventListener('pageshow',newDay);setInterval(newDay,20000);
 function render(){
+  followDay();
   applyLang();
   document.body.classList.toggle('veil',!!cfg.hide);
   drawMe();
@@ -2267,11 +2274,14 @@ async function dayRates(date){
 }
 let importing=false;
 async function importFile(f){
-  if(!f||!ready()||importing)return;
+  if(!f||importing)return;
+  if(!ready())return toast(L('Щоб імпортувати файл, потрібен інтернет'));
   importing=true;
   let lock;try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
   try{
-    const text=await f.text(),d=/^\uFEFF?\s*\{/.test(text)?JSON.parse(text):fromSaldo(text);
+    const text=await f.text();let d;
+    if(/^\uFEFF?\s*\{/.test(text)){try{d=JSON.parse(text.replace(/^\uFEFF/,''))}catch(e){}if(!Array.isArray(d?.expenses))throw new Error(L('це не копія «Витрат» або файл пошкоджено'))}
+    else d=fromSaldo(text);
     // Expenses already saved are not touched: their rate stays as it was.
     const have=new Set(items.map(i=>i.id)),fresh=d.expenses.filter(e=>!have.has(e.id)),kept=d.expenses.length-fresh.length;
     const days=[...new Set(fresh.filter(e=>!e.r).map(e=>e.date))],rates={};let done=0;
@@ -2288,7 +2298,9 @@ async function importFile(f){
     }
     for(const e of list){e.cat=named(e.cat);e.parts=(e.parts||[]).map(p=>({...p,cat:named(p.cat)}));if(e.lines)e.lines=e.lines.map(l=>({...l,cat:named(l.cat)}))}
     if(d.addWallets)cfg.wallets=[...cfg.wallets,...d.addWallets.filter(w=>!cfg.wallets.some(x=>x.id===w.id))];
-    if(d.config){cfg={...cfg,...d.config};cfg.limits=Object.fromEntries(Object.entries(cfg.limits).map(([k,v])=>[named(k),v]))}
+    // A full copy brought into a base that is alive returns only the lost expenses: the settings there are newer than those of the copy.
+    const alive=d.saved&&d.config&&kept>0&&(cfg.budget>0||[cfg.recurring,cfg.cats,cfg.presets,Object.keys(cfg.limits)].some(x=>x?.length));
+    if(d.config&&!alive){cfg={...cfg,...d.config};cfg.limits=Object.fromEntries(Object.entries(cfg.limits).map(([k,v])=>[named(k),v]))}
     else if(d.budget)cfg.budget=d.budget;
     await saveCfg();
     // Queue every batch at once: the local cache keeps them and finishes sending even after a restart.
@@ -2296,7 +2308,7 @@ async function importFile(f){
     const sends=[];
     for(let i=0;i<list.length;i+=400)sends.push(db.batch(list.slice(i,i+400).map(({id,...item})=>['data/users/'+uid+'/'+id,item])));
     await Promise.all(sends);
-    status(L('Імпортовано: {}{}{}',list.length,kept?L('. Вже були, без змін: {}',kept):'',missed.length?L('. Без курсу: {} ({})',missed.length,[...new Set(missed)].slice(0,5).join(', ')):''));
+    status(L('Імпортовано: {}{}{}',list.length,kept?L('. Вже були, без змін: {}',kept):'',missed.length?L('. Без курсу: {} ({})',missed.length,[...new Set(missed)].slice(0,5).join(', ')):'')+(alive?L('. Налаштування лишилися поточні'):''));
     backup(false);
   }catch(e){status(L('Не вдалося імпортувати файл: {}',e.code||e.message))}
   lock?.release().catch(()=>{});
@@ -3666,7 +3678,13 @@ async function connect(){
       collection:p=>({onSnapshot:(ok,no)=>F.onSnapshot(F.collection(store,p),{includeMetadataChanges:true},q=>ok({docs:q.docs.map(wrap),metadata:q.metadata}),no)})
     };
     signIn=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()).then(()=>{closed=false}).catch(e=>e.code==='auth/admin-restricted-operation'?(closed=true,status(''),render()):status(L('Не вдалося увійти: {}',e.code||e.message)));
-    signOutNow=()=>A.signOut(auth);
+    // Signing out also clears the copy of the expenses that Firestore keeps on the device, unless something there is still unsent.
+    signOutNow=async()=>{
+      const sent=await Promise.race([F.waitForPendingWrites(store).then(()=>true,()=>false),new Promise(ok=>setTimeout(ok,4000))]);
+      await A.signOut(auth);if(!sent)return;
+      try{await F.terminate(store);await F.clearIndexedDbPersistence(store)}catch(e){}
+      location.reload();
+    };
     // Copy to the user's own Google Drive. drive.file: the app sees only files it created.
     let token=null,until=0,queue=Promise.resolve();
     const NAME='vytraty-backup.json';
