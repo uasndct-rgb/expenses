@@ -668,7 +668,7 @@ nav button.on{color:var(--acc)}nav .ic{overflow:visible}nav .ic path{transform-b
 .bmore .field{position:relative;gap:12px;font-size:17px;letter-spacing:-.43px;border-top:1px solid var(--sep)}.bmore .field::before{display:none}.bmore .field+.field{border-top:1px solid var(--sep)}.bmore .field input{flex:1;width:auto!important;min-width:0}.bmore textarea{display:block;width:100%;margin:0;padding:14px 0;border:0;background:none;color:var(--ink);font:inherit;line-height:22px;resize:none;outline:0}
 .bline.open .tx .info>div,.bline.open .tx .info>small{display:block;white-space:normal;overflow:visible}
 .bdel{display:block;width:100%;min-height:48px;border-top:1px solid var(--sep);color:var(--bad);font-size:17px;letter-spacing:-.43px;text-align:left}
-#badd{position:relative;min-height:54px;color:var(--ink);font-size:17px}#badd .ico{width:36px;color:var(--tint)}
+:is(#badd,#bsum){position:relative;min-height:54px;color:var(--ink);font-size:17px}:is(#badd,#bsum) .ico{width:36px;color:var(--tint)}#bsum::before,#bsum+#badd::before{content:'';position:absolute;z-index:1;left:48px;right:0;top:0;height:1px;background:var(--sep)}
 #bill.new .bline,#bill.new .bcats,#bill.new .bdiff{animation:rise .4s var(--io) backwards;animation-delay:calc(var(--n,0)*35ms)}
 #bill[aria-busy=true] :is(.bline,.bcats){pointer-events:none}#bill[aria-busy=true] .bcats:empty{padding:6px 0 0}.bskel{display:flex;align-items:center;gap:12px;min-height:58px}.bskel i{display:block;height:13px;border-radius:7px;background:var(--fill);animation:wait 1.5s var(--io) infinite alternate;animation-delay:calc(var(--n)*140ms)}
 .bskel i:first-child{flex:none;width:36px;height:36px;border-radius:10px}.bskel i:last-child{flex:none;width:44px;margin-left:auto}
@@ -688,21 +688,21 @@ nav button.on{color:var(--acc)}nav .ic{overflow:visible}nav .ic path{transform-b
 #hearNow{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
 #hearTip{max-width:300px;min-height:110px;margin:10px 0 0;color:var(--muted);font-size:15px;line-height:22px;letter-spacing:-.2px;white-space:pre-line}
 #hush{display:block;width:100%;min-height:44px;margin-top:4px;color:var(--ink);font-size:17px}#hush[hidden]{display:none}
-#sheet.many :is(.amount,#curSeg,#codeRow,#dateCard,#descCard){display:none!important}#bill .whead+.bline{margin-top:6px}
+#back .sw{margin-left:auto}#back:not(.in) .sw{background:var(--track)}#back:not(.in) .sw::after{transform:none}#bill #bsum+#badd,#bill #bsum{border-top:0}#amtBtn.has.down{color:var(--ok)}#sheet.many :is(.amount,#curSeg,#codeRow,#dateCard,#descCard,#backCard){display:none!important}#bill .whead+.bline{margin-top:6px}
 .bmore .field .bdate{position:relative;-webkit-appearance:none;appearance:none;flex:1;min-width:0;min-height:44px;margin:0;padding:11px 0;border:0;background:none;color:var(--muted);font:inherit;line-height:22px;text-align:right}.bmore .bdate::-webkit-date-and-time-value{margin:0;min-height:22px;line-height:22px;text-align:right}.bmore .bdate::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0}
 .bmore .field>select{margin-left:auto}#bill #bswap{position:relative;border-top:0;min-height:54px;color:var(--ink);font-size:17px}#bswap .ico{width:36px;color:var(--tint)}#bswap::before{content:'';position:absolute;left:48px;right:0;top:0;height:1px;background:var(--sep)}
 @media (prefers-reduced-motion:reduce){#hear .bh,#hear .glow,#hear .far{transition:none}#sheet.think #hear .run{animation-duration:4s}}
 /* said to the keyboard: the text becomes expenses while it grows */
 #okay{width:44px;min-height:44px;margin:0;display:none;place-items:center;background:var(--strong)!important;color:var(--onstrong)}#okay .ic{width:26px;height:26px;stroke-width:2.2}
 #sheet.tell #scan{display:none}#sheet.tell #okay{display:grid}#sheet.tell #mic{background:var(--ink);color:var(--card)}
-#sheet.tell :is(.amount,#curSeg,#codeRow,#dateCard,#descCard,#catCard,#splitCard){display:none!important}
+#sheet.tell :is(#backCard,.amount,#curSeg,#codeRow,#dateCard,#descCard,#catCard,#splitCard){display:none!important}
 #tell .fcard{padding:0 16px}#said{display:block;width:100%;min-height:76px;margin:0;padding:14px 0;border:0;background:none;color:var(--ink);font:inherit;font-size:20px;line-height:26px;letter-spacing:-.4px;resize:none;outline:0}
 #tellTip{padding:4px 16px 0;text-align:center;color:var(--muted);font-size:15px;line-height:22px;letter-spacing:-.2px}#tellTip p{margin:0}#tellTip i .ic{width:20px;height:20px;margin:-3px 1px 0;color:var(--ink)}
 #ear{min-height:44px;margin-top:10px;color:var(--acc);font-size:15px}
 /* a thing on a receipt is one line: icon, name, price */
 #sheet:not(.many) .bline .tx,#sheet:not(.many) .bdiff{align-items:center;min-height:52px;padding:0}#sheet:not(.many) :is(.bline .tx,.bdiff) .amt{align-self:center;padding:0;line-height:22px}
 #sheet:not(.many) .bline:not(.open) .tx .info>div{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sheet:not(.many) .bline.open .tx .info{padding:11px 0}
-#sheet:not(.many) :is(#badd,#bswap){min-height:52px}#sheet:not(.many) .bcats{padding-bottom:4px}#sheet:not(.many) .bskel{min-height:52px}
+#sheet:not(.many) :is(#badd,#bsum,#bswap){min-height:52px}#sheet:not(.many) .bcats{padding-bottom:4px}#sheet:not(.many) .bskel{min-height:52px}
 /* tap the main sum to hide the amounts */
 .wsum{position:relative;align-self:flex-start;width:fit-content;cursor:pointer;transform-origin:left center}.wsum::after{content:'';position:absolute;inset:-8px -14px}.wsum:active{opacity:.6}
 .wsum.off{letter-spacing:2px!important}.hero .wsum.off{font-size:30px!important}
@@ -812,7 +812,7 @@ button:active,.qtile:active{transition-duration:.1s!important}
     <div class="fcard" id="codeRow" hidden><div class="field"><span>Код валюти</span><input id="code" maxlength="3" placeholder="PLN"></div></div>
     <div class="fcard" id="dateCard">
       <div class="row"><div class="ico" data-ic="Календар"></div><label><span id="dateName">Дата</span><input id="date" type="date"></label></div>
-      <div class="row rule"><div class="ico" data-ic="Повтор"></div><label>Повторювати<select id="repeat"><option value="1">Щомісяця</option><option value="12">Щороку</option></select></label></div>
+      <div class="row rule"><div class="ico" data-ic="Повтор"></div><label>Повторювати<select id="repeat"><option value="w">Щотижня</option><option value="1">Щомісяця</option><option value="3">Щокварталу</option><option value="12">Щороку</option></select></label></div>
       <div class="row rule"><div class="ico" data-ic="Імпорт"></div><label>У цей день<select id="auto"><option value="">Нагадати</option><option value="1">Додати самому</option></select></label></div>
     </div>
     <div class="fcard" id="catCard">
@@ -822,12 +822,14 @@ button:active,.qtile:active{transition-duration:.1s!important}
     <div class="fcard" id="splitCard">
       <div id="parts"></div>
       <button type="button" class="row" id="split"><span class="ico" data-ic="Розділити"></span>Розділити транзакцію</button>
+      <button type="button" class="row" id="tolist"><span class="ico" data-ic="Bill List"></span>Додати список покупок</button>
     </div>
     <div class="fcard" id="descCard">
       <div class="row"><div class="ico gray" data-ic="Нотатка"></div><textarea id="desc" rows="1" maxlength="3300" placeholder="Додати опис"></textarea></div>
       <div id="sugg" class="sugg" hidden></div>
     </div>
     <section class="fcard" id="bill" aria-label="Чек" hidden></section>
+    <div class="fcard" id="backCard"><button type="button" class="row" id="back" role="switch" aria-checked="false"><span class="ico" data-ic="Повтор"></span><span>Повернення коштів</span><i class="sw"></i></button></div>
   </div>
   <div class="foot"><div id="msg" role="status" hidden></div><button class="primary" id="save">Зберегти</button><button id="del" hidden>Видалити</button><button type="button" id="hush" hidden>Скасувати</button></div>
 </div>
@@ -962,6 +964,10 @@ const EN={
 'на клавіатурі й говоріть, або просто напишіть. Витрати зʼявляться одразу.':'on the keyboard and speak, or just type. Expenses appear at once.',
 'Записати звуком через ШІ':'Record sound with AI','Курс за 1 EUR':'Rate for 1 EUR','Код валюти':'Currency code','Повторювати':'Repeat','У цей день':'On that day','Нагадати':'Remind me',
 'Додати самому':'Add by itself','Імовірні категорії':'Likely categories','Розділити транзакцію':'Split transaction',
+'Додати список покупок':'Add a list of items','Зробити сумою чека {}':'Make {} the total','Повернення коштів':'This is a refund','Повернення':'Refund','Щотижня':'Weekly','Щокварталу':'Quarterly',
+'Разом на місяць':'Total per month','У середньому':'On average','Лімітів не було':'There were no limits','Відкладено на регулярні платежі: {}':'Set aside for regular payments: {}',
+'Решта ліміту піде на регулярні платежі':'The rest of the limit goes to regular payments','Зміни діють із цього місяця. У минулих місяцях лишаються тодішні бюджет і ліміти.':'Changes apply from this month. Past months keep the budget and limits they had.',
+'Така витрата вже записана: {}, {}, {}.':'This expense is already saved: {}, {}, {}.','Якщо це інша, натисніть «Зберегти» ще раз.':'If it is another one, tap “Save” again.',
 };
 let LANG='uk';
 const L=(k,...a)=>{let n=0;const t=LANG==='en'?EN[k]??k:k;return a.length?t.replace(/\{(\d?)\}/g,(m,i)=>a[i===''?n++:+i]):t};
@@ -1127,7 +1133,7 @@ const stdHue=c=>base().hues[c]||base().hues[Object.keys(base().hues).find(k=>cfg
 const hueOf=c=>cfg.hues[c]||stdHue(c);
 const SWATCH=['#ef5f67','#ff6b4a','#ff8a1f','#f0b000','#7ab83a','#28b84f','#12b0a6','#1ba7e0','#3a6ff0','#5856d6','#8a5cf6','#a94be0','#e0408f','#ff6b9d','#b0733d','#64748b','#8e8e93'];
 const tint=(e,c)=>{e.style.setProperty('--c',c);return e};
-const DEFAULT={base:'EUR',rules:'',recurring:[],icons:{},lang:'uk',theme:'',tz:'',defWallet:'',defCur:'',recent:5,presets:[],cents:false,hide:false,budget:0,limits:{},cats:[],alias:{},gone:[],fixed:['Home'],ringPct:false,hues:{},accent:'',calm:false,ui:'uk',kit:null,noCur:[],own:{},budgetAs:null,rates:{USD:1.07,UAH:48.6},wallets:[{id:'cash',name:'Cash'},{id:'card',name:'Card'},{id:'bank',name:'Bank'}]};
+const DEFAULT={base:'EUR',rules:'',recurring:[],icons:{},lang:'uk',theme:'',tz:'',defWallet:'',defCur:'',recent:5,presets:[],cents:false,hide:false,budget:0,limits:{},cats:[],alias:{},gone:[],fixed:['Home'],must:true,plans:{},ringPct:false,hues:{},accent:'',calm:false,ui:'uk',kit:null,noCur:[],own:{},budgetAs:null,rates:{USD:1.07,UAH:48.6},wallets:[{id:'cash',name:'Cash'},{id:'card',name:'Card'},{id:'bank',name:'Bank'}]};
 const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 const TABS=[['dash','Головна','Дашборд'],['tx','Транзакції','Bill List'],['rep','Звіти'],['set','Параметри','Шестерня']];
 const OLD_CACHE='fin-tracker-cache-v1';
@@ -1311,17 +1317,24 @@ function budgetSlides(now){
     slideM=c.dataset.m===now?'':c.dataset.m;for(const e of box.children)e.classList.remove('on');c.classList.add('on');countUp(c);const l=limitsCard(c.dataset.m);l.classList.add('play');chevrons(l);$('lims')?.replaceWith(l);$('title').textContent=monthTitle(c.dataset.m)};
   return box;
 }
-let showMust=true;
+let mustAt=-1e4;
 const mustOf=by=>cfg.fixed.filter(k=>by[k]>0).sort((a,b)=>by[b]-by[a]);
 const freeSum=m=>{const by=Object.fromEntries(byCat(inMonth(m)));return sum(inMonth(m))-mustOf(by).reduce((n,k)=>n+by[k],0)};
 // The budget is one number. With the switch on, rent is spent from it like everything else; off, it is left out.
-const counted=m=>showMust?sum(inMonth(m)):freeSum(m),withMust=()=>cfg.fixed.length?(showMust?L('Разом з '):L('Без '))+cfg.fixed.join(', '):'';
+const counted=m=>cfg.must?sum(inMonth(m)):freeSum(m),withMust=()=>cfg.fixed.length?(cfg.must?L('Разом з '):L('Без '))+cfg.fixed.join(', '):'';
 // Added by a regular payment: its id ends with the one of the payment.
 const isRegular=i=>(cfg.recurring||[]).some(r=>String(i.id).slice(8)==='r'+r.id);
+// The day of the next payment, and what the payments still to come take in a month.
+const nextOf=(r,date=r.next)=>r.days?new Date(Date.parse(date)+r.days*864e5).toISOString().slice(0,10):later(date,r.every,r.day);
+function dueIn(m,fits){
+  let sum=0;for(const r of cfg.recurring||[])for(let d=r.next,n=0;d.slice(0,7)<=m&&n<400;d=nextOf(r,d),n++)if(d.slice(0,7)===m)
+    for(const p of partsOf(r))if(fits(p.cat))sum+=fromEur(eurOf({amount:p.amount,cur:r.cur}));
+  return sum;
+}
 // What may still be spent today to end the month within the budget. Regular payments still due are set aside.
 function todayLeft(m){
   const[y,n]=m.split('-').map(Number),now=todayStr(),days=new Date(y,n,0).getDate()-Number(now.slice(8))+1;
-  const due=(cfg.recurring||[]).filter(r=>r.next.slice(0,7)<=m&&(showMust||!cfg.fixed.includes(r.cat))).reduce((a,r)=>a+fromEur(eurOf({amount:r.amount,cur:r.cur})),0);
+  const due=dueIn(m,c=>cfg.must||!cfg.fixed.includes(c));
   // Rent and regular payments made today are gone from the budget like any other, but they do not eat the share of the day.
   const spent=items.filter(i=>i.date===now&&!isRegular(i)).reduce((a,i)=>a+partsOf(i).filter(p=>!cfg.fixed.includes(p.cat)).reduce((x,p)=>x+inBase(i,p.amount),0),0);
   return(fromEur(cfg.budget)-counted(m)+spent-due)/days-spent;
@@ -1334,6 +1347,9 @@ function usualMonth(){
 // The budget is out of reach when each of the last three months went more than a tenth over it.
 const budgetFar=u=>!!u&&cfg.budget>0&&cfg.budgetOk!==cfg.budget&&u.last.every(v=>v>fromEur(cfg.budget)*1.1);
 // Kept in EUR, as all sums are; what was typed is kept next to it and shown while it still holds.
+// A new budget or limit counts from this month on. What was in force before is kept under the last month it was in force.
+const planOf=m=>{const k=m<now7()&&Object.keys(cfg.plans||{}).filter(k=>k>=m).sort()[0];return k?cfg.plans[k]:cfg};
+function keepPlan(){const k=addMonths(now7(),-1);if(!cfg.plans?.[k])cfg.plans={...cfg.plans,[k]:{budget:cfg.budget,limits:{...cfg.limits}}}}
 const budgetTyped=()=>cfg.budgetAs?.eur===cfg.budget&&cfg.budget?cfg.budgetAs:null,budgetText=()=>{const b=budgetTyped();return!cfg.budget?L('Немає'):b?money(b.sum,b.cur,0):total(fromEur(cfg.budget))};
 function openBudget(){
   const u=usualMonth(),was=budgetTyped(),plain=v=>String(Math.round(v*100)/100).replace('.',',');
@@ -1343,7 +1359,7 @@ function openBudget(){
   let cur=cur0,text=text0,typed=false,ok,eq;
   const sum=()=>Math.max(0,calc(text)),eur=()=>sum()/rateOf(cur),dirty=()=>text!==text0||cur!==cur0,inCur=v=>v/fromEur(1)*rateOf(cur);
   const put=(v,as)=>{
-    if(!ready())return;const old=[cfg.budget,cfg.budgetOk,cfg.budgetAs];cfg.budget=v;cfg.budgetOk=v;cfg.budgetAs=as;saveCfg();closePane();render();
+    if(!ready())return;const old=[cfg.budget,cfg.budgetOk,cfg.budgetAs];keepPlan();cfg.budget=v;cfg.budgetOk=v;cfg.budgetAs=as;saveCfg();closePane();render();
     if(v!==old[0])toast(v?L('Бюджет: {}',budgetText()):L('Бюджет прибрано'),()=>{[cfg.budget,cfg.budgetOk,cfg.budgetAs]=old;saveCfg();render()});
   };
   const check=()=>{if(ok)ok.disabled=!ready()||!dirty();if(eq)eq.textContent=!sum()?L('Порожнє поле: без бюджету'):cur===cfg.base?L('на місяць'):L('на місяць, це {}',total(fromEur(eur())))};
@@ -1405,7 +1421,7 @@ function flow(was){
 function paceChart(m,withRent,limit){
   const[y,n]=m.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),upTo=m===now.slice(0,7)?Number(now.slice(8)):days,W=329,H=112,byDay=Array(days+1).fill(0);
   for(const i of inMonth(m))for(const p of partsOf(i))if(withRent||!cfg.fixed.includes(p.cat))byDay[Math.min(days,Number(String(i.date).slice(8))||1)]+=inBase(i,p.amount);
-  const pts=[[0,0]];let sum=0;for(let d=1;d<=upTo;d++){sum+=byDay[d];pts.push([d/days*W,sum])}
+  const pts=[[0,0]];let sum=0;for(let d=1;d<=upTo;d++){sum+=byDay[d];pts.push([d/days*W,Math.max(0,sum)])}
   const max=Math.max(sum,limit,1)*1.08,Y=v=>(H-2-v/max*(H-10)).toFixed(1),line='M'+pts.map(p=>p[0].toFixed(1)+' '+Y(p[1])).join('L'),[x,v]=pts.at(-1),e=el('div',null,'wchart');
   e.innerHTML='<svg viewBox="0 0 329 131" aria-hidden="true"><defs><linearGradient id="wf'+m+'" x1="0" y1="0" x2="0" y2="1"><stop style="stop-color:var(--acc)" stop-opacity=".3"/><stop offset="1" style="stop-color:var(--acc)" stop-opacity="0"/></linearGradient></defs>'+
     (limit?'<path class="even" d="M0 '+Y(0)+'L329 '+Y(limit)+'"/>':'')+'<g class="run"><path d="'+line+'L'+x.toFixed(1)+' '+H+'L0 '+H+'Z" fill="url(#wf'+m+')"/><path class="spent" d="'+line+'"/></g><circle cx="'+Math.min(W-7,x).toFixed(1)+'" cy="'+Y(v)+'" r="6"/>'+
@@ -1415,8 +1431,8 @@ function paceChart(m,withRent,limit){
 function budgetCard(m){
   // The switch says whether obligatory spending (rent) is taken from the budget. The budget itself stays the same.
   const by=Object.fromEntries(byCat(inMonth(m))),now=todayStr(),live=m===now.slice(0,7),must=mustOf(by),fixed=must.reduce((n,k)=>n+by[k],0),free=sum(inMonth(m))-fixed;
-  const withRent=showMust&&fixed>0,spent=free+(withRent?fixed:0),limit=fromEur(cfg.budget),over=spent>limit,c=el('section',null,'card widget on');
-  const flip=e=>{e.stopPropagation();showMust=!showMust;render();$('view').querySelector('.widget.on .wmust')?.classList.add('flip')};
+  const withRent=cfg.must&&fixed>0,spent=free+(withRent?fixed:0),limit=fromEur(planOf(m).budget),over=spent>limit,c=el('section',null,'card widget on');
+  const flip=e=>{e.stopPropagation();cfg.must=!cfg.must;mustAt=performance.now();saveCfg();render()};
   c.tabIndex=0;c.setAttribute('aria-label',L('Бюджет, {}',monthTitle(m)));c.onclick=()=>{month=m;go('bud')};
   const head=add(el('div',null,'whead'),ic('Звіти'),el('span',L('Бюджет')));if(live)head.append(el('em',L('сьогодні {}',total(sum(items.filter(i=>i.date===now))))));
   c.append(head);
@@ -1432,14 +1448,14 @@ function budgetCard(m){
   mainSum(col(L('Витрачено'),spent,'spent'),spent);if(limit)col(L('Бюджет'),limit);
   add(c,two,paceChart(m,withRent,limit));
   const far=live&&budgetFar(usualMonth());
-  if(!limit||far)c.append(btn(limit?L('Підібрати реальний бюджет'):L('Встановити бюджет'),e=>{e.stopPropagation();openBudget()},'wset'));
-  if(fixed>0){const b=btn(null,flip,'wmust'+(withRent?' in':''));b.setAttribute('role','switch');b.setAttribute('aria-checked',withRent);b.setAttribute('aria-label',L('Враховувати {}: {}',must.join(', '),total(fixed)));add(b,catLabel(must[0],L('Враховувати {}',must.join(', '))),el('span',total(fixed),'wrent'),el('i',null,'sw'));c.append(b)}
+  if(!limit&&(live||!cfg.budget)||far)c.append(btn(limit?L('Підібрати реальний бюджет'):L('Встановити бюджет'),e=>{e.stopPropagation();openBudget()},'wset'));
+  if(fixed>0){const b=btn(null,flip,'wmust'+(withRent?' in':'')+(performance.now()-mustAt<300?' flip':''));b.setAttribute('role','switch');b.setAttribute('aria-checked',withRent);b.setAttribute('aria-label',L('Враховувати {}: {}',must.join(', '),total(fixed)));add(b,catLabel(must[0],L('Враховувати {}',must.join(', '))),el('span',total(fixed),'wrent'),el('i',null,'sw'));c.append(b)}
   return c;
 }
 // The whole line is the limit. Quiet grey fills it; what goes beyond paints it red from the left again, so twice the limit is all red.
 function limitLine(spent,limit,k){
   const e=el('span',null,'lline'),part=(v,cls)=>{const i=el('i',null,cls);i.style.width=v*100+'%';e.append(i)};
-  const over=Math.min(1,spent/limit-1);if(over>0){part(over,'hot');if(over<1)part(1-over,'')}else part(spent/limit,'');if(k)e.dataset.k=k;return e;
+  const over=Math.min(1,spent/limit-1);if(over>0){part(over,'hot');if(over<1)part(1-over,'')}else part(Math.max(0,spent/limit),'');if(k)e.dataset.k=k;return e;
 }
 // Categories that have gone over since the page was last drawn. The run waits until the line is on the screen.
 const hot=new Map();let overs=null,lineEye=null;
@@ -1461,19 +1477,19 @@ function glowLines(){
 // Two days per bar; the one with today stands out.
 function dayBars(m,k){
   const[y,n]=m.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),day=m===now.slice(0,7)?Number(now.slice(8)):0,v=Array(Math.ceil(days/2)).fill(0),e=el('span',null,'lbars');
-  for(const i of inMonth(m))for(const p of partsOf(i))if(p.cat===k)v[Math.min(v.length-1,Math.floor((Number(String(i.date).slice(8))-1)/2))]+=inBase(i,p.amount);
+  for(const i of inMonth(m))for(const p of partsOf(i))if(p.cat===k)v[Math.min(v.length-1,Math.floor((Number(String(i.date).slice(8))-1)/2))]+=inBase(i,p.amount);v.forEach((x,n)=>v[n]=Math.max(0,x));
   const max=Math.max(...v,1),cur=Math.floor((day-1)/2);
   v.forEach((x,n)=>{const i=el('i',null,day&&n>cur?'later':day&&n===cur?'now':'');i.style.height=x/max*100+'%';e.append(i)});return e;
 }
 // Every category with a limit, for the month shown above, the closest to its limit first.
 function limitsCard(m){
   const by=Object.fromEntries(byCat(inMonth(m))),box=el('section',null,'lims'),now=todayStr().slice(0,7);box.id='lims';
-  const all=Object.keys(cfg.limits).filter(k=>cfg.limits[k]>0).map(k=>({k,spent:by[k]||0,limit:fromEur(cfg.limits[k])})).sort((a,b)=>b.spent/b.limit-a.spent/a.limit);
+  const lims=planOf(m).limits,all=Object.keys(lims).filter(k=>lims[k]>0).map(k=>({k,spent:by[k]||0,limit:fromEur(lims[k])})).sort((a,b)=>b.spent/b.limit-a.spent/a.limit);
   if(!all.length)return box;
   const h=el('h2',L('Ліміти{} ›',m===now?'':', '+new Date(m+'-15').toLocaleDateString(dateLang(),{month:'long'})),'gh link');
   h.onclick=()=>{month=m;go('bud')};box.append(h);
   for(const{k,spent,limit}of all){
-    const over=spent>limit,pc=Math.round(spent/limit*100)+'%',row=tint(el('div',null,'card lim'+(over?' over':'')),hueOf(k)),sums=el('span',null,'lsum');
+    const over=spent>limit,pc=Math.max(0,Math.round(spent/limit*100))+'%',row=tint(el('div',null,'card lim'+(over?' over':'')),hueOf(k)),sums=el('span',null,'lsum');
     const open=btn(null,()=>openDetails({k:m,cat:k,days:true}),'lopen');open.setAttribute('aria-label',L('{}: {} ліміту',k,pc));
     add(sums,setSum(el('b'),spent),el('span',L('з {}',total(limit))));add(open,catLabel(k),sums,dayBars(m,k),limitLine(spent,limit,k));
     const left=btn(cfg.ringPct?pc:over?L('+{} понад ліміт',money(spent-limit,cfg.base,0)):L('ще {}',money(limit-spent,cfg.base,0)),()=>{if(!ready())return;cfg.ringPct=!cfg.ringPct;saveCfg();render()},'lleft');
@@ -1540,13 +1556,15 @@ function dayShares(byDay,lim,today){
 }
 // f keeps the day picked and the scroll while the sheet is drawn anew; f.show(day, its name) changes what stands under the card.
 function limitDays(c,k,list,lim,f){
-  const[y,n]=k.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),live=k===now.slice(0,7),day=live?Number(now.slice(8)):days,byDay=Array(days+1).fill(0);
-  for(const i of list)byDay[Math.min(days,dayOf(i)||1)]+=repVal(i);
-  const date=d=>new Date(y,n-1,d).toLocaleDateString(dateLang(),{day:'numeric',month:'long'}),share=lim?dayShares(byDay,lim,day):null,over=d=>share&&byDay[d]-share[d]>=.005?byDay[d]-share[d]:0;
+  const[y,n]=k.split('-').map(Number),days=new Date(y,n,0).getDate(),now=todayStr(),live=k===now.slice(0,7),day=live?Number(now.slice(8)):days,byDay=Array(days+1).fill(0),loose=[...byDay];
+  // Regular payments, made and still to come, are set aside first: they take nothing from the share of a day.
+  for(const i of list){const d=Math.min(days,dayOf(i)||1),v=repVal(i);byDay[d]+=v;if(!isRegular(i))loose[d]+=v}
+  const due=lim&&live?dueIn(k,c=>c===repCat):0,paid=byDay.reduce((a,b)=>a+b,0)-loose.reduce((a,b)=>a+b,0);
+  const date=d=>new Date(y,n-1,d).toLocaleDateString(dateLang(),{day:'numeric',month:'long'}),share=lim?dayShares(loose,lim-due-paid,day):null,over=d=>share&&loose[d]-share[d]>=.005?loose[d]-share[d]:0;
   let sum=0,out=0,say='';for(let d=1;d<=days;d++){sum+=byDay[d];if(!out&&sum>lim)out=d}
   if(lim){
-    const left=lim-sum,more=Math.min(left,share[day]-byDay[day]);
-    say=sum>lim?L(live&&out>day?'Ліміт буде перевищено {}':'Ліміт перевищено {}',date(out)):!live?L('Ліміт {} витримано',total(lim)):left<.01?L('Ліміт вичерпано'):more>=.01?L('Сьогодні можна витратити ще {}',avg(more)):L('Із завтра можна по {} на день',avg(share[day+1]));
+    const left=lim-sum-due,more=Math.min(left,share[day]-loose[day]);
+    say=sum>lim?L(live&&out>day?'Ліміт буде перевищено {}':'Ліміт перевищено {}',date(out)):!live?L('Ліміт {} витримано',total(lim)):left<.01?due?L('Решта ліміту піде на регулярні платежі'):L('Ліміт вичерпано'):more>=.01?L('Сьогодні можна витратити ще {}',avg(more)):L('Із завтра можна по {} на день',avg(share[day+1]));
   }
   const max=Math.max(...byDay,...share||[],1),plot=el('div',null,'bars days'),tap=say||L('Натисніть на день'),note=el('div',tap,'dnote');note.setAttribute('aria-live','polite');
   const about=d=>date(d)+': '+(byDay[d]>0?avg(byDay[d]):L('без витрат'))+(over(d)?', '+L('на {} більше ліміту {}',avg(over(d)),avg(share[d])):share?', '+L('ліміт {}',avg(share[d])):'');
@@ -1555,7 +1573,7 @@ function limitDays(c,k,list,lim,f){
   for(let d=1;d<=days;d++){
     const v=byDay[d],x=over(d),t=el('span'),b=btn(null,()=>pick(f.day===d?0:d),live&&d===day?'now':'');
     const part=(v,cls)=>{const i=el('i',null,cls);i.style.height=v/max*100+'%';t.append(i)};
-    const free=share?Math.max(0,share[d]-Math.max(0,v)):0;
+    const free=share?Math.max(0,share[d]-Math.max(0,loose[d])):0;
     if(x)part(x,'hot');if(free>=.005)part(free,'free');if(v-x>0)part(v-x,'');if(!t.children.length)t.append(el('i',null,'none'));
     b.setAttribute('aria-label',about(d));plot.append(add(b,t,el('small',String(d))));
   }
@@ -1563,7 +1581,7 @@ function limitDays(c,k,list,lim,f){
   // Today stands at the right edge, with the days before it in view.
   requestAnimationFrame(()=>{const b=plot.children[day-1];plot.scrollLeft=f.left??(live?b.offsetLeft+b.offsetWidth+16-plot.clientWidth:0);plot.onscroll=()=>f.left=plot.scrollLeft;if(f.day)f.show(f.day,date(f.day),true)});
   c.append(plot);if(share)c.append(add(el('div',null,'hkey'),el('span',live?L('ліміт на сьогодні {}',avg(share[day])):L('ліміт на день'),'k5'),el('span',L('перевитрата'),'k4')));
-  return add(c,note);
+  add(c,note);if(due>=.01)c.append(el('div',L('Відкладено на регулярні платежі: {}',avg(due)),'muted dnote'));return c;
 }
 function repHero(k,f){
   const go_=repPick;
@@ -1577,7 +1595,7 @@ function repHero(k,f){
   else if(refs.length){const u=usual(repSum),d=repSum(done)-u;say.textContent=u<1?L('{} таких витрат немає.',word===L('торік')?L('Торік'):L('Зазвичай')):Math.abs(d)<u*.05?L('Стільки ж, скільки {}{}',word,live?L(' на це число.'):'.'):L('На {}{}, ніж {}{}',total(Math.abs(d)),d>0?L(' більше'):L(' менше'),word,live?L(' на це число.'):'.')}
   else if(k==='all'||k.length===4)say.textContent=L('У середньому {} на місяць.',total(sum/Math.max(1,new Set(list.map(i=>String(i.date).slice(0,7))).size)));
   if(say.textContent)c.append(say);
-  const lim=repCat&&k.length===7&&!repCur&&!repAcc?fromEur(cfg.limits[repCat]||0):0;
+  const lim=repCat&&k.length===7&&!repCur&&!repAcc?fromEur(planOf(k).limits[repCat]||0):0;
   if(lim)c.append(add(el('div',null,'pace'),limitLine(sum,lim)),el('small',sum>lim?L('{} понад ліміт {}',total(sum-lim),total(lim)):L('Ще {} до ліміту {}',total(lim-sum),total(lim)),sum>lim?'bad':'muted'));
   // From the 20th the rest of a usual month gives a fair forecast (5-9 % off on real data); earlier it is a guess, so it is not shown.
   if(live&&!repCat&&refs.length&&day>=20&&sum){const rest=median(before.map(m=>repSum(of(m).filter(i=>dayOf(i)>day))));if(rest>=1)c.append(el('small',L('До кінця місяця вийде близько {}.',total(sum+rest)),'muted'))}
@@ -1586,7 +1604,7 @@ function repHero(k,f){
   const a=firstMonth(),z=now7();let from=a,to=z;
   if(k.length===4){from=k+'-01';to=k+'-12'}else if(k!=='all'){to=addMonths(k,3);if(to>z)to=z;from=addMonths(to,-7);if(from<a){from=a;to=addMonths(a,7);if(to>z)to=z}}
   const ms=[];for(let m=from;m<=to&&ms.length<240;m=addMonths(m,1))ms.push(m);if(ms.length<2)return c;
-  const vals=ms.map(m=>{const x=repMonth(m);return[x.sum,x.must]}),norm=before.length>=3&&k.length===7?median(before.map(m=>repMonth(m).sum)):0,max=Math.max(...vals.map(v=>v[0]),norm,1),every=Math.ceil(ms.length/12),plot=el('div',null,'bars'+(ms.length>12?' many':''));
+  const vals=ms.map(m=>{const x=repMonth(m);return[Math.max(0,x.sum),Math.max(0,Math.min(x.sum,x.must))]}),norm=before.length>=3&&k.length===7?median(before.map(m=>repMonth(m).sum)):0,max=Math.max(...vals.map(v=>v[0]),norm,1),every=Math.ceil(ms.length/12),plot=el('div',null,'bars'+(ms.length>12?' many':''));
   ms.forEach((m,n)=>{
     const b=btn(null,()=>{if(go_)return go_(m);const x=[...document.querySelectorAll('.slides>.hero')].find(e=>e.dataset.k===m),s=x?.parentNode;if(s)s.scrollTo({left:x.offsetLeft-s.firstChild.offsetLeft,behavior:calm.matches?'auto':'smooth'});else{repPer='m';month=m;render();enter()}},m===k||k.length!==7?'on':''),t=el('span'),f=el('i'),h=el('i',null,'must');
     f.style.height=(vals[n][0]-vals[n][1])/max*100+'%';h.style.height=vals[n][1]/max*100+'%';b.disabled=m>z||m<a;
@@ -1645,8 +1663,8 @@ function txFound(){
   const text=q.trim().toLowerCase().replace(',','.'),[a,b]=txSpan(),[lo,hi]=txSums(),{per,cats:only,cur,acc}=txF;
   return items.filter(i=>{
     const d=String(i.date);if(per==='own'?a&&d<a||b&&d>b:per&&!d.startsWith(per))return false;
-    if(cur&&i.cur!==cur||acc&&accOf(i)!==acc||only.length&&!partsOf(i).some(p=>p.amount>.004&&only.includes(p.cat)))return false;
-    if(lo||hi){const v=Math.round(txVal(i,only)*100)/100;if(v<lo||hi&&v>hi)return false}
+    if(cur&&i.cur!==cur||acc&&accOf(i)!==acc||only.length&&!partsOf(i).some(p=>Math.abs(p.amount)>.004&&only.includes(p.cat)))return false;
+    if(lo||hi){const v=Math.abs(Math.round(txVal(i,only)*100)/100);if(v<lo||hi&&v>hi)return false}
     return!text||[i.note,i.memo,partsOf(i).map(p=>p.cat).join(' '),accName(i),i.cur,curName(i.cur),i.amount,d.split('-').reverse().join('.'),d].join(' ').toLowerCase().includes(text);
   });
 }
@@ -1708,19 +1726,19 @@ function openSummary(m){
     if(must>=.5)head.append(el('em',L('з них {} {}',cfg.fixed.join(', '),total(must))));
     const big=mainSum(el('b'),sum);add(h,head,big);
     if(d.refs.length){const u=d.usual(repSum),x=sum-u;h.append(el('div',Math.abs(x)<u*.05?L('Звичайний місяць: стільки ж, скільки зазвичай.'):L('На {}{}, ніж зазвичай.',total(Math.abs(x)),x>0?L(' більше'):L(' менше')),'wsay'))}
-    if(cfg.budget){const v=showMust?sum:sum-must,x=fromEur(cfg.budget)-v;h.append(el('small',(must>=.5?withMust()+': ':'')+total(v)+(x<0?L(', на {} понад бюджет',total(-x)):L(', у бюджеті залишилось {}',total(x))),x<0?'bad':'muted'))}
+    const plan=planOf(m);if(plan.budget){const v=cfg.must?sum:sum-must,x=fromEur(plan.budget)-v;h.append(el('small',(must>=.5?withMust()+': ':'')+total(v)+(x<0?L(', на {} понад бюджет',total(-x)):L(', у бюджеті залишилось {}',total(x))),x<0?'bad':'muted'))}
     out.push(h);
     const diff=d.refs.length?repDiff(d):[],list=(title,rows)=>{if(!rows.length)return;const c=card(title);c.classList.add('catlist');c.append(...rows);out.push(c)};
     const open=k=>()=>openDetails({k:m,cat:k});
     list(L('Що виросло'),diff.filter(x=>x.d>0).slice(0,3).map(x=>diffRow(x,L('зазвичай'),open(x.k))));
     list(L('Що зменшилося'),diff.filter(x=>x.d<0).slice(0,3).map(x=>diffRow(x,L('зазвичай'),open(x.k))));
-    const by=Object.fromEntries(byCat(d.list)),lim=Object.keys(cfg.limits).filter(k=>cfg.limits[k]>0);
-    if(lim.length){
-      const adv=limitAdvice(m),of=k=>fromEur(cfg.limits[k]),over=lim.filter(k=>(by[k]||0)>of(k)).sort((a,b)=>by[b]-of(b)-by[a]+of(a));
+    const by=Object.fromEntries(byCat(d.list)),lims=planOf(m).limits,lim=Object.keys(lims).filter(k=>lims[k]>0),adv=limitAdvice(m);
+    if(lim.length||adv.length){
+      const of=k=>fromEur(lims[k]),over=lim.filter(k=>(by[k]||0)>of(k)).sort((a,b)=>by[b]-of(b)-by[a]+of(a));
       if(over.length)list(L('Понад ліміт'),over.map(k=>rowOf(tile(k),k,L('Ліміт {}',total(of(k))),total(by[k]),'+'+total(by[k]-of(k)),open(k),'up')));
-      else list(L('Ліміти'),[rowOf(mark('Звіти','#28b84f'),L('Усі ліміти витримано'),L('Категорій з лімітом: {}',lim.length))]);
+      else if(lim.length)list(L('Ліміти'),[rowOf(mark('Звіти','#28b84f'),L('Усі ліміти витримано'),L('Категорій з лімітом: {}',lim.length))]);
       list(L('Варто змінити ліміт'),adv.map(a=>{
-        const b=btn(total(a.lim)+' → '+total(a.to),()=>{if(!ready())return;const old=cfg.limits[a.k];cfg.limits={...cfg.limits,[a.k]:toEur(a.to)};saveCfg();render();toast(L('Ліміт {}: {}',a.k,total(a.to)),()=>{cfg.limits={...cfg.limits,[a.k]:old};saveCfg();render()})},'fit');
+        const b=btn(total(a.lim)+' → '+total(a.to),()=>{if(!ready())return;const old=cfg.limits[a.k];keepPlan();cfg.limits={...cfg.limits,[a.k]:toEur(a.to)};saveCfg();render();toast(L('Ліміт {}: {}',a.k,total(a.to)),()=>{cfg.limits={...cfg.limits,[a.k]:old};saveCfg();render()})},'fit');
         b.setAttribute('aria-label',L('Змінити ліміт {} на {}',a.k,total(a.to)));return add(el('div',null,'prow'),rowOf(tile(a.k),a.k,L('Зазвичай {}',total(a.usual))),b);
       }));
       if(adv.length)out.push(el('div',L('Три місяці поспіль ці ліміти не збігаються з витратами.'),'muted found under'));
@@ -1741,7 +1759,8 @@ function repRest(k){
   const sum=repSum(list),all=byCat(list).filter(x=>x[1]>0),allSum=all.reduce((n,x)=>n+x[1],0);
   if(repCat){
     // Why: more often or more expensive.
-    const n=done.length,uN=usual(l=>l.length),chk=n?repSum(done)/n:0,uChk=median(refs.filter(l=>l.length).map(l=>repSum(l)/l.length)),pair=el('div',null,'pair');
+    // Refunds lower the sum, they are not visits.
+    const buy=l=>l.filter(i=>i.amount>0),n=buy(done).length,uN=usual(l=>buy(l).length),chk=n?repSum(buy(done))/n:0,uChk=median(refs.map(buy).filter(l=>l.length).map(l=>repSum(l)/l.length)),pair=el('div',null,'pair');
     const cell=(name,v,u)=>pair.append(add(el('div',null,'card'),el('small',name),el('b',v),el('small',refs.length?word[0].toUpperCase()+word.slice(1)+' '+u:'')));
     cell(L('Скільки разів'),String(n),String(Math.round(uN)));cell(L('Середній чек'),avg(chk),uChk?avg(uChk):L('немає'));out.append(pair);
   }else if(!repPick){
@@ -1793,12 +1812,12 @@ function rowOf(m,title,sub,value,more,fn,tone){
 const rowName=(m,text,sub)=>{const t=el('span',text);if(sub)t.append(el('small',sub));return add(el('span',null,'rn'),m,t)};
 const dm=d=>String(d).slice(5).split('-').reverse().join('.');
 // Every expense reads the same: the category, under it the day and what was written about it. With categories picked, only their part of a split one counts.
-const partIn=(it,only)=>{const all=partsOf(it).filter(p=>p.amount>.004),ps=only?.length?all.filter(p=>only.includes(p.cat)):all;return{ps:ps.length?ps:partsOf(it).slice(0,1),cut:!!ps.length&&ps.length<all.length}};
+const partIn=(it,only)=>{const all=partsOf(it).filter(p=>Math.abs(p.amount)>.004),ps=only?.length?all.filter(p=>only.includes(p.cat)):all;return{ps:ps.length?ps:partsOf(it).slice(0,1),cut:!!ps.length&&ps.length<all.length}};
 const txVal=(it,only)=>only?.length?partIn(it,only).ps.reduce((n,p)=>n+inBase(it,p.amount),0):inBase(it);
 function txRow(it,only){
   const{ps,cut}=partIn(it,only),names=[...new Set(ps.map(p=>p.cat))],m=tile(names[0]);if(names.length>1)m.replaceChildren(ic('Розділити'));
   const own=cut?ps.reduce((n,p)=>n+p.amount,0):it.amount,far=it.cur!==cfg.base,sub=[far&&money(own,it.cur),cut&&L('з {}',money(it.amount,it.cur))].filter(Boolean).join(' ');
-  const b=rowOf(m,names.join(', '),[dm(it.date),it.note].filter(Boolean).join(' · '),money(inBase(it,own),cfg.base),sub,()=>openSheet(it));
+  const b=rowOf(m,names.join(', '),[dm(it.date),it.amount<0&&L('Повернення'),it.note].filter(Boolean).join(' · '),money(inBase(it,own),cfg.base),sub,()=>openSheet(it));if(it.amount<0)b.querySelector('.amt').classList.add('down');
   if(waits(it.id))b.querySelector('.info small').prepend(el('span',L('Ще не надіслано'),'wait'),' · ');
   b.dataset.id=it.id;return b;
 }
@@ -1842,7 +1861,7 @@ function openCategory(k,done){
     if(fresh){freeName(n);cfg.cats.push(n)}
     cfg.icons={...cfg.icons};if(icon)cfg.icons[key]=icon;else delete cfg.icons[key];
     if(v.hue){cfg.hues={...cfg.hues};if(v.hue===stdHue(key))delete cfg.hues[key];else cfg.hues[key]=v.hue}
-    if(v.lim!==lim0){cfg.limits={...cfg.limits};if(num())cfg.limits[key]=toEur(num());else delete cfg.limits[key]}
+    if(v.lim!==lim0){keepPlan();cfg.limits={...cfg.limits};if(num())cfg.limits[key]=toEur(num());else delete cfg.limits[key]}
     if(v.fix!==isFix)cfg.fixed=[...cfg.fixed.filter(c=>c!==key),...(v.fix?[key]:[])];
     if(n!==key)moveCat(key,n,false);else saveCfg();
     after(n);
@@ -1880,7 +1899,9 @@ function openCategory(k,done){
 function openRules(){
   openPane({title:()=>L('Регулярні платежі'),view:()=>{
     const out=[],l=el('div',null,'card catlist'),rules=[...(cfg.recurring||[])].sort((a,b)=>a.next.localeCompare(b.next));
-    for(const r of rules)l.append(rowOf(tile(r.cat),r.name,(r.every===12?L('Щороку'):L('Щомісяця'))+(r.auto?L(' · додається сам'):L(' · нагадування')),money(r.amount,r.cur),r.next.split('-').reverse().join('.'),()=>openSheet(null,null,r)));
+    for(const r of rules)l.append(rowOf(tile(r.cat),r.name,(r.days?L('Щотижня'):r.every===12?L('Щороку'):r.every===3?L('Щокварталу'):L('Щомісяця'))+(r.auto?L(' · додається сам'):L(' · нагадування')),money(r.amount,r.cur),r.next.split('-').reverse().join('.'),()=>openSheet(null,null,r)));
+    // A week is counted as its share of an average month, a quarter and a year as theirs.
+    if(rules.length>1||rules.some(r=>r.days||r.every!==1)){const m=rules.reduce((n,r)=>n+fromEur(eurOf(r))*(r.days?365.25/12/r.days:1/r.every),0);l.append(rowOf(mark('Звіти','#2f7ff0'),L('Разом на місяць'),rules.every(r=>!r.days&&r.every===1)?'':L('У середньому'),total(m)))}
     if(rules.length)out.push(l,el('div',L('Нагадування зʼявляється на головній у день платежу.'),'muted found'));else out.push(add(card(),el('div',L('Оренда, підписки, звʼязок: додайте платіж, і застосунок нагадає про нього або додасть сам.'),'muted')));
     const plus=btn(L('Додати платіж'),()=>openSheet(null,null,{}),'wide');plus.disabled=!ready();out.push(plus);return out;
   }});
@@ -2053,7 +2074,8 @@ const VIEWS={
   },
   bud(){
     const top1=el('div',null,'spread topbar');
-    add(top1,btn('‹',goBack,'round'),btn(budEdit?L('Готово'):L('Редагувати'),()=>{document.activeElement?.blur();budEdit=!budEdit;render()},'primary'));
+    add(top1,btn('‹',goBack,'round'),btn(budEdit?L('Готово'):L('Редагувати'),()=>{document.activeElement?.blur();budEdit=!budEdit;if(budEdit&&month<now7())month=now7();render()},'primary'));
+    if(month<now7())budEdit=false;const plan=planOf(month);
     const spent=Object.fromEntries(byCat(inMonth(month))),toEur=v=>cfg.base==='EUR'?v:v/cfg.rates.USD,plain=v=>v?Math.round(fromEur(v)*100)/100:'';
     const now=todayStr(),[y,m]=month.split('-').map(Number),today=month===now.slice(0,7)?Number(now.slice(8))/new Date(y,m,0).getDate():0;
     const line=(m,name,v,lim,k)=>{
@@ -2064,20 +2086,20 @@ const VIEWS={
       return d;
     };
     const sumCard=card(L('Загальний бюджет'));
-    sumCard.append(budEdit?rowOf(mark('Звіти','#2f7ff0'),L('Бюджет на місяць'),L('Сума й валюта'),budgetText(),'',openBudget):line(mark('Звіти','#2f7ff0'),withMust()||L('Всі витрати'),counted(month),fromEur(cfg.budget)));
-    if(cfg.fixed.length)sumCard.append(el('div',(showMust?L('З них '):L('Не враховано: '))+cfg.fixed.map(k=>k+' '+total(spent[k]||0)).join(', '),'muted hint'));
+    sumCard.append(budEdit?rowOf(mark('Звіти','#2f7ff0'),L('Бюджет на місяць'),L('Сума й валюта'),budgetText(),'',openBudget):line(mark('Звіти','#2f7ff0'),withMust()||L('Всі витрати'),counted(month),fromEur(plan.budget)));
+    if(cfg.fixed.length)sumCard.append(el('div',(cfg.must?L('З них '):L('Не враховано: '))+cfg.fixed.map(k=>k+' '+total(spent[k]||0)).join(', '),'muted hint'));
     const c=card(L('Витрати'));
-    if(budEdit){cats().forEach(k=>c.append(field(rowName(tile(k),k),plain(cfg.limits[k]),v=>{if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]})))}
-    else{const keys=Object.keys(cfg.limits).filter(k=>cfg.limits[k]>0);
-      if(!keys.length)c.append(el('div',L('Натисніть «Редагувати», щоб задати ліміти'),'muted'));
-      keys.forEach(k=>c.append(line(tile(k),k,spent[k]||0,fromEur(cfg.limits[k]),k)))}
+    if(budEdit){c.append(el('div',L('Зміни діють із цього місяця. У минулих місяцях лишаються тодішні бюджет і ліміти.'),'muted hint'));cats().forEach(k=>c.append(field(rowName(tile(k),k),plain(cfg.limits[k]),v=>{keepPlan();if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]})))}
+    else{const keys=Object.keys(plan.limits).filter(k=>plan.limits[k]>0);
+      if(!keys.length)c.append(el('div',month<now7()?L('Лімітів не було'):L('Натисніть «Редагувати», щоб задати ліміти'),'muted'));
+      keys.forEach(k=>c.append(line(tile(k),k,spent[k]||0,fromEur(plan.limits[k]),k)))}
     return[top1,monthNav(),sumCard,c];
   },
   cats(){
     const top=el('div',null,'spread topbar');const plus=btn(L('Додати'),()=>openCategory(),'primary');plus.disabled=!ready();add(top,btn('‹',goBack,'round'),plus);
     const toEur=v=>cfg.base==='EUR'?v:v/cfg.rates.USD,shown=v=>v?Math.round(fromEur(v)*100)/100:'';
     const l=card();
-    cats().forEach(k=>l.append(field(btn(rowName(tile(k),k),()=>openCategory(k),'catbtn'),shown(cfg.limits[k]),v=>{if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]})));
+    cats().forEach(k=>l.append(field(btn(rowName(tile(k),k),()=>openCategory(k),'catbtn'),shown(cfg.limits[k]),v=>{keepPlan();if(v)cfg.limits[k]=toEur(v);else delete cfg.limits[k]})));
     l.prepend(el('div',L('Праворуч ліміт на місяць у {}. Назва, іконка та видалення відкриваються натисканням на категорію.',cfg.base),'muted hint'));
     return[top,l];
   },
@@ -2122,7 +2144,7 @@ function applyTheme(){
   if(a){e.dataset.accent=cfg.accent;['--al','--ad','--at'].forEach((k,n)=>e.style.setProperty(k,a[n+1]))}else delete e.dataset.accent;
 }
 async function exportCsv(){
-  const cell=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+  const cell=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v)&&!/^-\d+(\.\d+)?$/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
   const rows=[['date','amount','currency','amount_eur','category','wallet','description','note']];
   for(const i of sortTx(items))for(const p of partsOf(i))rows.push([i.date,p.amount.toFixed(2),i.cur,eurOf(i,p.amount).toFixed(2),p.cat,accName(i),i.note,i.memo]);
   const file=new File(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],'vytraty-'+todayStr()+'.csv',{type:'text/csv'});
@@ -2300,7 +2322,7 @@ async function importFile(f){
     if(d.addWallets)cfg.wallets=[...cfg.wallets,...d.addWallets.filter(w=>!cfg.wallets.some(x=>x.id===w.id))];
     // A full copy brought into a base that is alive returns only the lost expenses: the settings there are newer than those of the copy.
     const alive=d.saved&&d.config&&kept>0&&(cfg.budget>0||[cfg.recurring,cfg.cats,cfg.presets,Object.keys(cfg.limits)].some(x=>x?.length));
-    if(d.config&&!alive){cfg={...cfg,...d.config};cfg.limits=Object.fromEntries(Object.entries(cfg.limits).map(([k,v])=>[named(k),v]))}
+    if(d.config&&!alive){cfg={...cfg,...d.config};const own=l=>Object.fromEntries(Object.entries(l||{}).map(([k,v])=>[named(k),v]));cfg.limits=own(cfg.limits);cfg.plans=Object.fromEntries(Object.entries(cfg.plans||{}).map(([m,p])=>[m,{...p,limits:own(p.limits)}]))}
     else if(d.budget)cfg.budget=d.budget;
     await saveCfg();
     // Queue every batch at once: the local cache keeps them and finishes sending even after a restart.
@@ -2328,6 +2350,7 @@ function moveCat(from,to,remove){
   };
   const {[from]:icon,...icons}=cfg.icons||{},{[from]:limit,...limits}=cfg.limits,{[from]:hue,...hues}=cfg.hues;
   cfg.cats=cfg.cats.filter(c=>c!==from);cfg.icons=icons;cfg.limits=limits;cfg.hues=hues;
+  cfg.plans=Object.fromEntries(Object.entries(cfg.plans||{}).map(([m,p])=>{const{[from]:old,...rest}=p.limits||{};return[m,{...p,limits:!remove&&old?{...rest,[to]:old}:rest}]}));
   if(!remove){freeName(to);if(!Object.hasOwn(base().icons,to))cfg.cats.push(to);if(icon)cfg.icons[to]=icon;if(limit)cfg.limits[to]=limit;if(hue)cfg.hues[to]=hue}
   if(to){cfg.alias=Object.fromEntries(Object.entries(cfg.alias).map(([k,v])=>[k,v===from?to:v]));cfg.alias[from]=to;delete cfg.alias[to]}
   else cfg.alias=Object.fromEntries(Object.entries(cfg.alias).filter(([,v])=>v!==from));
@@ -2365,7 +2388,7 @@ function shake(e){if(!calm.matches)e.animate([0,-7,6,-4,2,0].map(x=>({transform:
 function later(date,months,day){const m=addMonths(date.slice(0,7),months),[y,n]=m.split('-').map(Number);return m+'-'+String(Math.min(day,new Date(y,n,0).getDate())).padStart(2,'0')}
 const dueList=()=>(cfg.recurring||[]).filter(r=>r.next<=todayStr());
 const paying=new Set();
-function skip(r){r.next=later(r.next,r.every,r.day);saveCfg();render()}
+function skip(r){r.next=nextOf(r);saveCfg();render()}
 async function pay(r){
   const date=r.next,key=r.id+date;
   if(!ready()||paying.has(key))return false;
@@ -2379,7 +2402,7 @@ async function pay(r){
       await db.doc('data/users/'+uid+'/'+id).set({type:'exp',amount:r.amount,cur:r.cur,date,wallet:'',cat:r.cat,note:r.name,memo:'',parts:r.parts||[],r:q?q.cur:1,usd:q?q.usd:cfg.rates.USD});
     }
     const now=cfg.recurring.find(x=>x.id===r.id);
-    if(now&&now.next===date){now.next=later(date,now.every,now.day);await saveCfg()}
+    if(now&&now.next===date){now.next=nextOf(now,date);await saveCfg()}
     render();return true;
   }catch(e){status(L('Не вдалося додати регулярний платіж'));return false}
   finally{paying.delete(key)}
@@ -2518,16 +2541,16 @@ const receiptNum=v=>Number.isFinite(v)&&v>0?Math.round(v*100)/100:0;
 const receiptCat=c=>cats().includes(named(c))?named(c):named('Other');
 const setCur=cur=>{if(!/^[A-Z]{3}$/.test(cur))return;draft.cur=cur;if(![...$('curSel').options].some(o=>o.value===cur))$('curSel').add(new Option(cur,cur),0);$('curSel').value=cur};
 const goodDay=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&d<=todayStr()&&d>='2020';
-const setDay=d=>{if(goodDay(d)){$('date').value=d;$('dateCard').hidden=d===todayStr()&&!draft.orig}};
+const setDay=d=>{if(goodDay(d)){$('date').value=d;}};
 function fillReceipt(x){
   const amount=receiptNum(x.total),cur=String(x.currency||'').toUpperCase();
   if(!amount)throw new Error(L('на фото не знайдено суму'));
-  draft.expr=String(amount).replace('.',',');
+  draft.follow=false;draft.expr=String(amount).replace('.',',');
   setCur(cur);
   setDay(x.date);
   if(x.store){$('desc').value=[String(x.store).slice(0,80),...$('desc').value.split('\n').slice(1)].join('\n');fitText()}
   const main=receiptCat(x.category);draft.catTouched=true;setCat(main);
-  showRate();hintCats();
+  showRate();hintCats();const like=twin(draft);if(like)say(twinText(like));
   return amount;
 }
 // ----- the list of a receipt: every thing bought, with its price and its category -----
@@ -2606,21 +2629,21 @@ async function lateList(d,quick,fine){
   for(let n=0;n<120&&busyNow();n++)await new Promise(ok=>setTimeout(ok,500));
   const it=items.find(i=>i.id===id);if(!it||busyNow()||cancelled.has(id)||!ready())return;
   const first=had?d.lines:toLines(quick),same=had?JSON.stringify(it.lines)===JSON.stringify(first.map(keepLine)):!it.lines&&!it.parts?.length&&it.cat===d.savedCat;
-  if(!same)return;const{lines,news}=better(first.length?first:toLines(fine),toLines(fine),it.amount);if(!lines.length||had&&!news.length)return;
-  const x=splitLines(lines,it.amount,it.cat),{id:_,...item}=it,memo=it.lines?noBill(it.memo||'',it.lines)??'':it.memo||'';
-  Object.assign(item,{cat:x.cat,parts:x.parts,lines:lines.map(keepLine),memo:[memo,billText(lines)].filter(Boolean).join('\n')});
+  if(!same)return;const{lines,news}=better(first.length?first:toLines(fine),toLines(fine),Math.abs(it.amount));if(!lines.length||had&&!news.length)return;
+  const sign=it.amount<0?-1:1,x=splitLines(lines,Math.abs(it.amount),it.cat),{id:_,...item}=it,memo=it.lines?noBill(it.memo||'',it.lines)??'':it.memo||'';
+  Object.assign(item,{cat:x.cat,parts:x.parts.map(p=>({...p,amount:sign*p.amount})),lines:lines.map(keepLine),memo:[memo,billText(lines)].filter(Boolean).join('\n')});
   items=items.map(i=>i.id===id?{id,...item}:i);render();if(!had)toast(L('Чек розібрано, позицій: {}',lines.length));
   db.doc('data/users/'+uid+'/'+id).set(item).then(()=>backup(false),()=>{items=items.map(i=>i.id===id?it:i);render()});
 }
 // The main category and the split are what the list says.
 function syncBill(){
-  const d=draft;if(!d?.lines.length||d.many)return;
+  const d=draft;if(!d?.lines.length||d.many)return;if(d.follow){d.expr=String(lineSum(d.lines)||'').replace('.',',');showAmount()}
   const x=splitLines(d.lines,calc(d.expr),$('cat').value);d.catTouched=true;d.parts=x.parts;setCat(x.cat);
 }
 let billRows=new Map();
 function drawBill(fresh){
   const d=draft,box=$('bill'),on=d.lines.length>0||!!d.reading;
-  $('sheet').classList.toggle('many',!!d.many);if(!d.rule&&!d.pre&&!d.orig)$('sheetTitle').textContent=d.many?L('Нові витрати'):L('Витрата');$('save').textContent=L('Зберегти');
+  $('sheet').classList.toggle('many',!!d.many);nameSheet();$('save').textContent=L('Зберегти');
   box.hidden=!on;$('catCard').hidden=$('splitCard').hidden=on;billRows=new Map();if(!on)return box.replaceChildren();
   const head=add(el('div',null,'whead'),ic('Bill List'),el('span',d.many?L('Витрати'):L('Чек')),el('em'));
   box.classList.toggle('new',!!fresh);box.setAttribute('aria-busy',!!d.reading);
@@ -2653,10 +2676,12 @@ function drawSums(){
     // All things of one category at once. That is about this receipt, so nothing is remembered.
     x.onchange=()=>{for(const l of d.lines)if(l.cat===p.cat){l.cat=x.value;l.moved=true;paintLine(l)}syncBill();drawSums()};
     return add(e,el('b',plain(p.amount,true)),x)}));
-  box.querySelector('.bdiff')?.remove();
+  box.querySelector('.bdiff')?.remove();$('bsum')?.remove();
   if(Math.abs(diff)>=.01&&!d.reading){
     const m=el('div',ic(diff>0?'Question Circle':'Мітка'),'ico tile'),x=rowOf(m,diff>0?L('Не в списку'):L('Знижка на чек'),'',plain(diff).replace('-','−'));
     x.classList.add('bdiff');$('badd').before(x);
+    const all=lineSum(d.lines),b=btn(null,()=>{d.expr=String(all).replace('.',',');showAmount();syncBill();drawSums();hintCats()},'row');b.id='bsum';
+    if(all>0)$('badd').before(add(b,add(el('span',null,'ico'),ic('Calculator')),L('Зробити сумою чека {}',plain(all)+' '+curSign(curCode()||'EUR'))));
   }
 }
 const dayWord=d=>d===new Date(Date.parse(todayStr())-864e5).toISOString().slice(0,10)?L('учора'):dm(d),pickCats=()=>{const skip=notOnReceipts().map(named),l=cats();return[...l.filter(c=>!skip.includes(c)),...l.filter(c=>skip.includes(c))]};
@@ -3333,9 +3358,10 @@ function closePane(now){
 function openSheet(it,saved,rule,quick){
   // An expense that has not been sent yet can be changed without a connection.
   if(!ready()&&(it?!outbox.ids().has(it.id):rule||!canAdd()))return(it||rule)&&!navigator.onLine?toast(L('Без інтернету це не змінити')):undefined;
+  const abs=l=>(l||[]).map(p=>({...p,amount:Math.abs(p.amount)}));
   const last=items.length?items.reduce((a,b)=>String(b.id)>String(a.id)?b:a).cur:'EUR';
   const lines=it&&!rule?linesOf(it):[];
-  draft=saved||{orig:it||null,lines,lines0:JSON.stringify(lines),expr:it?String(it.amount).replace('.',','):'',cur:it?it.cur:cfg.defCur||last,parts:it&&it.parts?structuredClone(it.parts):[],manual:false,
+  draft=saved||{orig:it||null,lines,lines0:JSON.stringify(lines),back:it?.amount<0,expr:it?String(Math.abs(it.amount)).replace('.',','):'',cur:it?it.cur:cfg.defCur||last,parts:abs(it?.parts),manual:false,
     catTouched:!!it,desc:it?.note||'',memo:it?.memo||'',date:it?.date||todayStr(),cat:it?.cat||named('Other'),code:''};
   const pre=quick?.pre;draft.pre=pre;
   if(quick?.cat)Object.assign(draft,{expr:quick.amount?String(quick.amount).replace('.',','):'',cur:quick.cur,cat:quick.cat,desc:quick.name||'',catTouched:true});
@@ -3343,14 +3369,14 @@ function openSheet(it,saved,rule,quick){
   if(rule){
     const x=rule.id?rule:null;draft.rule=rule;
     if(x)Object.assign(draft,{expr:String(x.amount).replace('.',','),cur:x.cur,cat:x.cat,desc:x.name===x.cat?'':x.name,parts:structuredClone(x.parts||[]),catTouched:true});
-    draft.date=x?.next||todayStr();$('repeat').value=x?.every===12?'12':'1';$('auto').value=x?.auto?'1':'';
+    draft.date=x?.next||todayStr();$('repeat').value=x?.days?'w':String(x?.every||1);$('auto').value=x?.auto?'1':'';
   }
-  draft.expr0=draft.expr;
-  // A new expense is for today: the date row appears when editing, or when a receipt carries another day.
-  $('dateCard').hidden=!draft.orig&&!rule;$('dateName').textContent=rule?(rule.id?L('Наступний'):L('Перший платіж')):L('Дата');
+  draft.expr0=draft.expr;draft.parts0=JSON.stringify(draft.parts);showBack();
+  // An expense is for today or an earlier day, a payment for today or a later one.
+  $('dateCard').hidden=!!pre;$('date').max=rule?'':todayStr();$('dateName').textContent=rule?(rule.id?L('Наступний'):L('Перший платіж')):L('Дата');
   for(const e of document.querySelectorAll('.row.rule'))e.hidden=!rule;
   $('desc').placeholder=rule?L('Назва платежу'):pre?L('Назва, якщо потрібна'):L('Додати опис');
-  $('sheetTitle').textContent=rule?L('Регулярний платіж'):pre?L('Швидка витрата'):draft.orig?L('Редагування'):L('Витрата');
+  if(rule||pre)$('sheetTitle').textContent=rule?L('Регулярний платіж'):L('Швидка витрата');else nameSheet();
   options($('curSel'),[...new Set([...currencies(),draft.cur==='*'?'EUR':draft.cur])].map(c=>[c,c]).concat([['*',L('Інша…')]]),draft.cur);
   options($('cat'),cats().map(c=>[c,c]),draft.cat);setCat(draft.cat);
   for(const k of['date','code'])$(k).value=draft[k];
@@ -3531,7 +3557,7 @@ function swapSheets(e,from,to){
 // Whether anything in the form differs from what it opened with.
 function dirty(){
   const d=draft,o=d?.orig;if(!d)return false;
-  return d.expr!==d.expr0||$('desc').value!==(d.text||'')||!!d.rateBy||JSON.stringify(d.lines)!==d.lines0||!!o&&(d.cur!==o.cur||$('cat').value!==o.cat||$('date').value!==o.date||JSON.stringify(d.parts)!==JSON.stringify(o.parts||[]));
+  return d.expr!==d.expr0||$('desc').value!==(d.text||'')||!!d.rateBy||JSON.stringify(d.lines)!==d.lines0||!!o&&(d.cur!==o.cur||$('cat').value!==o.cat||$('date').value!==o.date||JSON.stringify(d.parts)!==d.parts0)||!!d.back!==!!(o?.amount<0)||!o&&!d.rule&&!d.pre&&$('date').value!==d.date;
 }
 let askThen=null;
 function leave(then){if(!dirty())then();else askLeave(then)}
@@ -3564,13 +3590,32 @@ function closeSheet(all){
 for(const e of document.querySelectorAll('[data-ic]'))e.prepend(ic(e.dataset.ic));
 $('fab').onclick=()=>{if(!calm.matches)$('fab').querySelector('.ic')?.animate([{transform:'none'},{transform:'rotate(180deg)'}],{duration:520,easing:IO});openSheet()};
 $('close').onclick=()=>pane?.away?leave(()=>closeSheet()):closeSheet();
-$('amtBtn').oninput=()=>{draft.expr=$('amtBtn').value.replace(/\s/g,'');$('amtBtn').classList.toggle('has',!!draft.expr);if(draft.lines.length){syncBill();drawSums()}hintCats()};
+$('amtBtn').oninput=()=>{draft.follow=false;draft.expr=$('amtBtn').value.replace(/\s/g,'');$('amtBtn').classList.toggle('has',!!draft.expr);if(draft.lines.length){syncBill();drawSums()}hintCats()};
 $('curSel').onchange=()=>{draft.cur=$('curSel').value;showRate();hintCats()};
 $('code').onchange=$('date').onchange=()=>{showRate();hintCats()};
 $('cat').onchange=()=>{draft.catTouched=true;setCat($('cat').value)};
 $('rate').oninput=()=>{draft.manual=draft.rateBy=true;fitRate()};
+function showBack(){const d=draft,b=$('back');$('backCard').hidden=!!d.rule||!!d.pre;b.classList.toggle('in',!!d.back);b.setAttribute('aria-checked',!!d.back);$('amtBtn').classList.toggle('down',!!d.back);nameSheet()}
+const nameSheet=()=>{const d=draft;if(!d.rule&&!d.pre)$('sheetTitle').textContent=d.many?L('Нові витрати'):d.back?L('Повернення'):d.orig?L('Редагування'):L('Витрата')};
+$('back').onclick=()=>{draft.back=!draft.back;showBack()};
+// Any expense can get a list by hand. A split one starts with its parts; without a sum yet, the sum is what the list adds up to.
+$('tolist').onclick=()=>{
+  const d=draft,sum=calc(d.expr),one=(name,price,cat)=>({name,orig:'',count:'',price,cat}),parts=d.parts.filter(p=>p.amount>0);
+  d.follow=!sum;d.lines=parts.length?partsOf({cat:$('cat').value,amount:sum,parts}).filter(p=>p.amount>.004).map(p=>one(p.cat,cents(p.amount),p.cat)):[one('',0,$('cat').value)];
+  d.open=null;syncBill();drawBill();if(!parts.length)openLine(d.lines[0])?.focus({preventScroll:true});
+};
 $('split').onclick=()=>{draft.parts.push({cat:named('Other'),amount:0});renderParts()};
 // An untouched text is saved back exactly as it was.
+// A receipt scanned again, or by hand what a regular payment has added already. Two equal coffees a day are nobody's mistake.
+function twin(d){
+  const amount=(d.back?-1:1)*calc(d.expr),cur=curCode(),date=$('date').value||todayStr(),note=$('desc').value.split('\n')[0].trim().toLowerCase();
+  if(d.orig||d.rule||d.pre||d.many||!amount)return null;const scanned=!!d.scan||d.lines.length>1;
+  return items.find(i=>{
+    if(i.cur!==cur||Math.abs(i.amount-amount)>=.005)return false;const far=Math.abs(Date.parse(i.date)-Date.parse(date))/864e5;
+    return scanned?far===0||far<=3&&!!note&&i.lines?.length>0&&i.note?.trim().toLowerCase()===note:far===0&&isRegular(i)&&i.cat===$('cat').value;
+  })||null;
+}
+const twinText=i=>L('Така витрата вже записана: {}, {}, {}.',i.note||i.cat,money(i.amount,i.cur),dm(i.date));
 function texts(d){
   const t=$('desc').value;if(d.orig&&t===d.text&&JSON.stringify(d.lines)===d.lines0)return{note:d.orig.note||'',memo:d.orig.memo||''};
   const[note,...memo]=t.trim().split('\n');return{note:note.trim(),memo:[memo.join('\n').trim(),billText(d.lines)].filter(Boolean).join('\n')};
@@ -3579,6 +3624,8 @@ $('save').onclick=async()=>{
   if(voice)return endVoice(voice);
   const d=draft;if(busy||!d)return;
   if(d.many)return saveMany(d);
+  const like=canAdd()&&twin(d),key=like&&like.id+d.expr;
+  if(like&&d.twinOk!==key){d.twinOk=key;return say(twinText(like)+' '+L('Якщо це інша, натисніть «Зберегти» ще раз.'))}
   // Saved in the middle of reading: the sum and the category are there, half a list would only mislead. The whole one follows by itself.
   if(d.reading){d.lines=[];d.parts=[]}
   const warn=say;say('');
@@ -3605,12 +3652,12 @@ $('save').onclick=async()=>{
     if(date<todayStr()&&date!==known?.next)return warn(L('Виберіть сьогоднішню або пізнішу дату'));
     const cat=$('cat').value,x=known||{id:newId()};
     // An untouched date keeps the original day, so a payment of the 31st does not slip to the 28th.
-    Object.assign(x,{name:texts(d).note.slice(0,80)||cat,amount,cur,cat,parts,every:Number($('repeat').value),auto:!!$('auto').value,day:date===known?.next?known.day:Number(date.slice(8)),next:date});
+    Object.assign(x,{name:texts(d).note.slice(0,80)||cat,amount,cur,cat,parts,every:Number($('repeat').value)||1,days:$('repeat').value==='w'?7:0,auto:!!$('auto').value,day:date===known?.next?known.day:Number(date.slice(8)),next:date});
     if(!known)cfg.recurring=[...(cfg.recurring||[]),x];
     saveCfg();saved();render();autoPay();return status(L('Збережено'));
   }
   const typed=$('rate').value===d.shown?d.full:parseFloat($('rate').value);
-  const item={type:'exp',amount,cur,date,wallet:d.orig?.wallet||'',cat:$('cat').value,...texts(d),parts,...(d.lines.length?{lines:d.lines.map(keepLine)}:{})};
+  const sign=d.back?-1:1,item={type:'exp',amount:sign*amount,cur,date,wallet:d.orig?.wallet||'',cat:$('cat').value,...texts(d),parts:parts.map(p=>({...p,amount:sign*p.amount})),...(d.lines.length?{lines:d.lines.map(keepLine)}:{})};
   // A new expense closes the form at once. Only a rate that has to be known first is waited for:
   // a typed one to compare with, a currency never used before, a saved expense moved to another day or currency.
   const fresh=d.orig?'':newId();
